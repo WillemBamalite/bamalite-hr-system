@@ -15,6 +15,7 @@ import { useSupabaseData } from "@/hooks/use-supabase-data"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { BackButton } from "@/components/ui/back-button"
 import { supabase } from "@/lib/supabase"
+import { authenticatedFetch } from "@/lib/authenticated-fetch"
 import { isRealCrewMember } from "@/utils/crew-filters"
 
 const ABSENT_MARKER = "[AFWEZIG]"
@@ -218,6 +219,28 @@ export default function NieuwZiektePage() {
             console.error("📧 ❌ Fout bij versturen ziekte-instructie e-mail:", emailError)
             // Toon geen alert - de ziekmelding is al geregistreerd
           }
+        }
+      }
+
+      if (!isAbsentRegistration) {
+        try {
+          const emailResponse = await authenticatedFetch("/api/send-sick-leave-email", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              kind: "registered",
+              name: formData.crewMemberName,
+              company: String(currentCrewMember?.company || "").trim(),
+              date: formData.startDate,
+              waitingForAttest: !formData.hasCertificate,
+            }),
+          })
+          if (!emailResponse.ok) {
+            throw new Error("E-mail versturen mislukt")
+          }
+        } catch (emailError) {
+          console.error("Error sending sick leave email:", emailError)
+          alert("De ziekmelding is opgeslagen, maar de mail naar Nautic en Tanja kon niet worden verstuurd.")
         }
       }
 

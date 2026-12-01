@@ -49,3 +49,11 @@ export function getOutOfServiceEmailRecipients(): string[] {
   if (isTestMode()) return [TEST_USER]
   return [...PROD_OUT_OF_SERVICE_EMAIL]
 }
+
+const PROD_SICK_LEAVE_EMAIL = ["nautic@bamalite.com", "tanja@bamalite.com"] as const
+
+/** Mail bij ziekmelding en beter melden. In testmodus alleen naar Willem. */
+export function getSickLeaveEmailRecipients(): string[] {
+  if (isTestMode()) return [TEST_USER]
+  return [...PROD_SICK_LEAVE_EMAIL]
+}

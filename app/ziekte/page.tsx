@@ -22,6 +22,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { supabase } from "@/lib/supabase"
+import { authenticatedFetch } from "@/lib/authenticated-fetch"
 
 const ABSENT_MARKER = "[AFWEZIG]"
 
@@ -501,6 +502,32 @@ export default function ZiektePage() {
       
       const result = await addStandBackRecord(standBackRecord)
       console.log('✅ Stand back record created in Supabase:', result)
+
+      const recoveryNotes = String(recoveryRecord.notes || "").toUpperCase()
+      const isAbsentRecovery =
+        recoveryRecord.crewMember?.status === "afwezig" || recoveryNotes.includes(ABSENT_MARKER)
+
+      if (!isAbsentRecovery) {
+        try {
+          const fullName = `${recoveryRecord.crewMember?.first_name || ""} ${recoveryRecord.crewMember?.last_name || ""}`.trim()
+          const emailResponse = await authenticatedFetch("/api/send-sick-leave-email", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              kind: "recovered",
+              name: fullName,
+              company: String(recoveryRecord.crewMember?.company || "").trim(),
+              date: recoveryDate,
+            }),
+          })
+          if (!emailResponse.ok) {
+            throw new Error("E-mail versturen mislukt")
+          }
+        } catch (emailError) {
+          console.error("Error sending recovery email:", emailError)
+          alert("De persoon is beter gemeld, maar de mail naar Nautic en Tanja kon niet worden verstuurd.")
+        }
+      }
 
       // Recovery registered - no alert needed
       
