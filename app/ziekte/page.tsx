@@ -22,7 +22,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { supabase } from "@/lib/supabase"
-import { authenticatedFetch } from "@/lib/authenticated-fetch"
 
 const ABSENT_MARKER = "[AFWEZIG]"
 
@@ -510,7 +509,7 @@ export default function ZiektePage() {
       if (!isAbsentRecovery) {
         try {
           const fullName = `${recoveryRecord.crewMember?.first_name || ""} ${recoveryRecord.crewMember?.last_name || ""}`.trim()
-          const emailResponse = await authenticatedFetch("/api/send-sick-leave-email", {
+          const emailResponse = await fetch("/api/send-sick-leave-email", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -520,12 +519,14 @@ export default function ZiektePage() {
               date: recoveryDate,
             }),
           })
+          const emailResult = await emailResponse.json().catch(() => ({}))
           if (!emailResponse.ok) {
-            throw new Error("E-mail versturen mislukt")
+            throw new Error(emailResult?.error || "E-mail versturen mislukt")
           }
         } catch (emailError) {
           console.error("Error sending recovery email:", emailError)
-          alert("De persoon is beter gemeld, maar de mail naar Nautic en Tanja kon niet worden verstuurd.")
+          const detail = emailError instanceof Error ? emailError.message : "E-mail versturen mislukt"
+          alert(`De persoon is beter gemeld, maar de mail naar Nautic en Tanja kon niet worden verstuurd. ${detail}`)
         }
       }
 

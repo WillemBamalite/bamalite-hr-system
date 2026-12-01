@@ -15,7 +15,6 @@ import { useSupabaseData } from "@/hooks/use-supabase-data"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { BackButton } from "@/components/ui/back-button"
 import { supabase } from "@/lib/supabase"
-import { authenticatedFetch } from "@/lib/authenticated-fetch"
 import { isRealCrewMember } from "@/utils/crew-filters"
 
 const ABSENT_MARKER = "[AFWEZIG]"
@@ -224,7 +223,7 @@ export default function NieuwZiektePage() {
 
       if (!isAbsentRegistration) {
         try {
-          const emailResponse = await authenticatedFetch("/api/send-sick-leave-email", {
+          const emailResponse = await fetch("/api/send-sick-leave-email", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -235,12 +234,14 @@ export default function NieuwZiektePage() {
               waitingForAttest: !formData.hasCertificate,
             }),
           })
+          const emailResult = await emailResponse.json().catch(() => ({}))
           if (!emailResponse.ok) {
-            throw new Error("E-mail versturen mislukt")
+            throw new Error(emailResult?.error || "E-mail versturen mislukt")
           }
         } catch (emailError) {
           console.error("Error sending sick leave email:", emailError)
-          alert("De ziekmelding is opgeslagen, maar de mail naar Nautic en Tanja kon niet worden verstuurd.")
+          const detail = emailError instanceof Error ? emailError.message : "E-mail versturen mislukt"
+          alert(`De ziekmelding is opgeslagen, maar de mail naar Nautic en Tanja kon niet worden verstuurd. ${detail}`)
         }
       }
 
