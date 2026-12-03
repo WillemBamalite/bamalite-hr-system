@@ -780,7 +780,7 @@ const BACCHUS_SECTIONS: ParticularsSection[] = [
   {
     title: "Classificatie",
     items: [
-      { label: "Classificatiemaatschappij", value: "Bureau Veritas (B.V)" },
+      { label: "Classificatiemaatschappij", value: "Lloyd's Register (L.R.)" },
       { label: "Class-notaties", value: "I 5 IN(0,6) Z Tanker / Double Hull * -DP = 57,5 kPa -TP = 65 kPa -ADN Type C * MC" },
       { label: "Laatste klasse-inspectie", value: "23-09-2024", editableKey: "lastClassInspection" },
       { label: "Volgende klasse-inspectie", value: "25-11-2026", editableKey: "nextClassInspection" },
@@ -3050,7 +3050,7 @@ const VOLUNTAS_SECTIONS: ParticularsSection[] = [
   {
     title: "Classificatie",
     items: [
-      { label: "Classificatiemaatschappij", value: "Bureau Veritas (B.V.)" },
+      { label: "Classificatiemaatschappij", value: "Lloyd's Register (L.R.)" },
       { label: "Class-notaties", value: "I 5 IN (0,6) (Z)" },
       { label: "Laatste klasse-inspectie", value: "14-06-2021", editableKey: "lastClassInspection" },
       { label: "Volgende klasse-inspectie", value: "06-07-2026", editableKey: "nextClassInspection" },

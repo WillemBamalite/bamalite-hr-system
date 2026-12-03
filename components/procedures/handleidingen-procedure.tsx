@@ -26,6 +26,7 @@ import type {
   ProcedureStep,
 } from "@/lib/procedures/types"
 import { isEuEeaSwissNationality, resolveResidence } from "@/lib/procedures/residence"
+import { AdnStoffenlijsten } from "@/components/procedures/adn-stoffenlijsten"
 
 type CrewRow = Record<string, unknown> & { id: string; ship_id?: string }
 
@@ -459,10 +460,15 @@ export function HandleidingenProcedure() {
             )}
             </>
             )}
-            {procedure.subject === "ship" && <ShipContext ships={ships} loading={loading} />}
+            {procedure.subject === "ship" && procedure.id !== "adn-stoffenlijsten" && (
+              <ShipContext ships={ships} loading={loading} />
+            )}
             {procedure.subject === "company" && <CompanyContext />}
           </div>
         </div>
+      )}
+      {procedure.id === "adn-stoffenlijsten" && (
+        <AdnStoffenlijsten ships={ships} loading={loading} />
       )}
     </div>
   )

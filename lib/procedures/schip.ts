@@ -288,6 +288,35 @@ export const SCHIP_PROCEDURES: Procedure[] = [
     ],
   },
   {
+    id: "adn-stoffenlijsten",
+    category: "schip",
+    title: "ADN-stoffenlijsten",
+    summary:
+      "Nieuwe lijst van toegestane lading vóór 30 juni 2027, alleen voor schepen bij Lloyd’s Register. Het vragenformulier wordt ingevuld met de gegevens die al bij het schip staan.",
+    status: "uitgewerkt",
+    subject: "ship",
+    sourceNote:
+      "Brief van Karel Vinke, Lloyd’s Register, 2 december 2026. ADN 2027 geldt vanaf 1 januari 2027. Lading van ADN 2025 mag nog tot 30 juni 2027. Daarna moet het schip een nieuwe stoffenlijst hebben, ook als een stof mag blijven maar de omschrijving in tabel C is gewijzigd.",
+    steps: [
+      {
+        title: "Wat er verandert",
+        body: "Tabel C van het ADN wijzigt op meerdere plaatsen. Sommige stoffen mogen niet meer, andere komen erbij. UN 1202 is gesplitst in een positie met CMR-eigenschappen (minstens een gesloten dubbelwandig type N) en een zonder. UN 1223, UN 1307, UN 1918 en UN 248 krijgen door CMR en cumeen nieuwe vervoersvoorwaarden.",
+      },
+      {
+        title: "Questionnaire",
+        body: "Lloyd’s maakt de lijst alleen met een ingevuld Questionnaire 2027, in twee talen, en alleen voor schepen die bij Lloyd’s in de klasse staan. Pluto, Libertas, Linde en Harmonie horen hier niet bij. Kies hieronder het schip. Wat al bekend is, gaat het formulier in. Wat ontbreekt, laat je leeg en vul je zelf aan voordat je het verstuurt. Afgeleide antwoorden, zoals de tanktoestand uit de class-notatie, controleer je.",
+      },
+      {
+        title: "Versturen",
+        body: "Het ingevulde bestand en de twee talen gaan naar cargolist2027@lr.org. Techniek: Wilco van Hemert, +31 6 12425341, wilco.vanhemert@lr.org, of Peter Visser, +31 6 13373530, peter.visser@lr.org. Vragen over stoffen: Floris Jan De Leeuw, +31 6 22200641, of Ad Bus, +31 10 2500204.",
+      },
+    ],
+    links: [
+      { label: "cargolist2027@lr.org", href: "mailto:cargolist2027@lr.org" },
+      { label: "Lloyd’s Register", href: LR },
+    ],
+  },
+  {
     id: "klasse-inspectie",
     category: "schip",
     title: "Klasse-inspectie aanvragen",
