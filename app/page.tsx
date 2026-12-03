@@ -29,6 +29,7 @@ import { useState, useEffect, useMemo } from "react"
 import { format, isToday, isPast, startOfDay } from "date-fns"
 import Link from "next/link"
 import { calculateCurrentStatus } from "@/utils/regime-calculator"
+import { getStaffingRole, isPresentOnShipForStaffing, staffingMemberPositionLabel } from "@/utils/staffing-presence"
 import { isTaskOfficeUser } from "@/utils/task-permissions"
 import { isActiveForCelebrations, isExcludedFromAssignmentPool } from "@/utils/crew-filters"
 import { getNationalityFlag } from "@/utils/nationality-display"
@@ -135,18 +136,6 @@ const toDateInputValue = (raw?: string | null): string => {
   return d ? format(d, "yyyy-MM-dd") : ""
 }
 
-const normalizeRole = (position: string): CanonicalRole | null => {
-  const p = String(position || "").trim().toLowerCase()
-  if (p === "schipper" || p === "kapitein") return "schipper"
-  if (p === "2e kapitein" || p === "2e-kapitein" || p === "2e_kapitein") return "tweede_kapitein"
-  if (p === "stuurman") return "stuurman"
-  if (p === "vol matroos" || p === "volmatroos") return "volmatroos"
-  if (p === "matroos") return "matroos"
-  if (p === "lichtmatroos" || p === "licht matroos") return "lichtmatroos"
-  if (p === "deksman") return "deksman"
-  return null
-}
-
 const isCopiedCrewMember = (member: any): boolean => {
   const notePool = [
     ...(Array.isArray(member?.active_notes) ? member.active_notes : []),
@@ -156,27 +145,6 @@ const isCopiedCrewMember = (member: any): boolean => {
     const content = String(n?.content || n?.text || n || "")
     return content.startsWith("COPIED_FROM:") || content.startsWith("Gekopieerd van:")
   })
-}
-
-const hasCaptainEquivalentDiploma = (member: any): boolean => {
-  const pool: string[] = []
-  if (Array.isArray(member?.diplomas)) pool.push(...member.diplomas.map((d: any) => String(d || "")))
-  if (typeof member?.vaarbewijs === "string") pool.push(member.vaarbewijs)
-  if (Array.isArray(member?.vaarbewijzen)) pool.push(...member.vaarbewijzen.map((d: any) => String(d || "")))
-  const normalized = pool.join(" ").toLowerCase()
-  return (
-    normalized.includes("vaarbewijs") ||
-    normalized.includes("groot vaarbewijs") ||
-    normalized.includes("elbe patent") ||
-    normalized.includes("elbepatent")
-  )
-}
-
-const getEffectiveRole = (member: any): CanonicalRole | null => {
-  const baseRole = normalizeRole(member?.position || "")
-  if (!baseRole) return null
-  if (baseRole === "stuurman" && hasCaptainEquivalentDiploma(member)) return "schipper"
-  return baseRole
 }
 
 const roleRank = (r: CanonicalRole) => ROLE_ORDER.indexOf(r)
@@ -218,7 +186,7 @@ function DashboardContent() {
   const { toast } = useToast();
   
   // Gebruik Supabase data
-  const { ships, crew, sickLeave, incidents, tasks, loading, error, updateCrew } = useSupabaseData()
+  const { ships, crew, sickLeave, trips, incidents, tasks, loading, error, updateCrew } = useSupabaseData()
   const { getShipsNotVisitedInDays, visits } = useShipVisits()
 
   // Check voor proeftijd aflopend (dag 70 = nog 20 dagen)
@@ -502,10 +470,11 @@ function DashboardContent() {
 
         const dayChecks = futureDates.map((date) => {
           const roles = planningCrew
-            .filter((m: any) => m.ship_id === ship.id)
             .filter((m: any) => !isSickAtDate(m, date))
-            .filter((m: any) => isOnBoardAtDate(m, date))
-            .map((m: any) => getEffectiveRole(m))
+            .filter((m: any) =>
+              isPresentOnShipForStaffing(m, ship.id, date, trips, isOnBoardAtDate(m, date))
+            )
+            .map((m: any) => getStaffingRole(m))
             .filter(Boolean) as CanonicalRole[]
 
           const bestShortages = ruleSets
@@ -518,13 +487,14 @@ function DashboardContent() {
         if (!firstShortage) return null
 
         const onboardAtShortage = planningCrew
-          .filter((m: any) => m.ship_id === ship.id)
           .filter((m: any) => !isSickAtDate(m, firstShortage.date))
-          .filter((m: any) => isOnBoardAtDate(m, firstShortage.date))
+          .filter((m: any) =>
+            isPresentOnShipForStaffing(m, ship.id, firstShortage.date, trips, isOnBoardAtDate(m, firstShortage.date))
+          )
           .map((m: any) => ({
             id: m.id,
             name: `${m.first_name || ""} ${m.last_name || ""}`.trim(),
-            position: m.position || "Onbekend",
+            position: staffingMemberPositionLabel(m),
           }))
           .sort((a: any, b: any) => a.name.localeCompare(b.name, "nl"))
 
@@ -550,7 +520,7 @@ function DashboardContent() {
       .sort((a: any, b: any) => {
         return (a.fromDateTs || 0) - (b.fromDateTs || 0)
       })
-  }, [ships, crew, sickLeave])
+  }, [ships, crew, sickLeave, trips])
 
   const userEmailLower = String(user?.email || "").toLowerCase()
   const isNewsletterReadonlyUser = userEmailLower === "dunja@bamalite.com"

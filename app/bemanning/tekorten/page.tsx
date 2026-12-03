@@ -5,6 +5,7 @@ import Link from "next/link"
 import { AlertTriangle, CheckCircle2, ShipWheel, Users } from "lucide-react"
 import { useSupabaseData } from "@/hooks/use-supabase-data"
 import { calculateCurrentStatus } from "@/utils/regime-calculator"
+import { getStaffingRole, isPresentOnShipForStaffing, staffingMemberPositionLabel } from "@/utils/staffing-presence"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { DashboardButton } from "@/components/ui/dashboard-button"
@@ -130,50 +131,6 @@ function formatDateNl(date: Date): string {
   return `${dd}-${mm}-${yyyy}`
 }
 
-function normalizeRole(position: string): CanonicalRole | null {
-  const p = String(position || "").trim().toLowerCase()
-  if (!p) return null
-  if (p === "schipper" || p === "kapitein") return "schipper"
-  if (p === "2e kapitein" || p === "2e-kapitein" || p === "2e_kapitein") return "tweede_kapitein"
-  if (p === "stuurman") return "stuurman"
-  if (p === "vol matroos" || p === "volmatroos") return "volmatroos"
-  if (p === "matroos") return "matroos"
-  if (p === "lichtmatroos" || p === "licht matroos") return "lichtmatroos"
-  if (p === "deksman") return "deksman"
-  return null
-}
-
-function hasCaptainEquivalentDiploma(member: any): boolean {
-  const pool: string[] = []
-  if (Array.isArray(member?.diplomas)) {
-    pool.push(...member.diplomas.map((d: any) => String(d || "")))
-  }
-  if (typeof member?.vaarbewijs === "string") {
-    pool.push(member.vaarbewijs)
-  }
-  if (Array.isArray(member?.vaarbewijzen)) {
-    pool.push(...member.vaarbewijzen.map((d: any) => String(d || "")))
-  }
-
-  const normalized = pool.join(" ").toLowerCase()
-  return (
-    normalized.includes("vaarbewijs") ||
-    normalized.includes("groot vaarbewijs") ||
-    normalized.includes("elbe patent") ||
-    normalized.includes("elbepatent")
-  )
-}
-
-function getEffectiveRole(member: any): CanonicalRole | null {
-  const baseRole = normalizeRole(member?.position || "")
-  if (!baseRole) return null
-  // Stuurman met relevant diploma telt als schipper voor norm-check.
-  if (baseRole === "stuurman" && hasCaptainEquivalentDiploma(member)) {
-    return "schipper"
-  }
-  return baseRole
-}
-
 function roleRank(role: CanonicalRole): number {
   return ROLE_ORDER.indexOf(role)
 }
@@ -271,7 +228,7 @@ function isOnBoardAtDate(member: any, targetDate: Date): boolean {
 }
 
 export default function BemanningstekortenPage() {
-  const { ships, crew, sickLeave, loading, error } = useSupabaseData()
+  const { ships, crew, sickLeave, trips, loading, error } = useSupabaseData()
   const [regimesByShipId, setRegimesByShipId] = useState<Record<string, SailingRegime>>({})
   const [expandedShipId, setExpandedShipId] = useState<string | null>(null)
 
@@ -311,16 +268,17 @@ export default function BemanningstekortenPage() {
 
           const dailyEvaluations = targetDates.map((targetDate) => {
             const onboardMembersRaw = realCrew
-              .filter((m: any) => m.ship_id === ship.id)
               .filter((m: any) => !isSickAtDate(m, sickLeave || [], targetDate))
-              .filter((m: any) => isOnBoardAtDate(m, targetDate))
+              .filter((m: any) =>
+                isPresentOnShipForStaffing(m, ship.id, targetDate, trips, isOnBoardAtDate(m, targetDate))
+              )
             const onboardRoles = onboardMembersRaw
-              .map((m: any) => getEffectiveRole(m))
+              .map((m: any) => getStaffingRole(m))
               .filter(Boolean) as CanonicalRole[]
             const onboardMembers = onboardMembersRaw.map((m: any) => ({
               id: m.id,
               name: `${m.first_name || ""} ${m.last_name || ""}`.trim(),
-              position: m.position || "Onbekend",
+              position: staffingMemberPositionLabel(m),
             }))
 
             const bestRuleForDay = ruleSets
@@ -364,7 +322,7 @@ export default function BemanningstekortenPage() {
         }
       })
       .sort((a, b) => a.ship.name.localeCompare(b.ship.name, "nl"))
-  }, [crew, ships, sickLeave, today, regimesByShipId])
+  }, [crew, ships, sickLeave, trips, today, regimesByShipId])
 
   const overview = useMemo(() => {
     const nowRisk = results.filter((r) => !r.perHorizon.find((h: any) => h.key === "now")?.ok).length
