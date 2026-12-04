@@ -14,6 +14,14 @@ import { generateShipOverviewPdf } from "@/utils/ship-overview-export-pdf"
 
 type ShipRow = { id: string; name: string }
 
+function foldSearch(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+}
+
 export function ShipOverviewDownloadDialog({
   open,
   onOpenChange,
@@ -55,13 +63,10 @@ export function ShipOverviewDownloadDialog({
   }, [certificateOptions, certFilter])
 
   const filteredParts = useMemo(() => {
-    const q = partFilter.trim().toLowerCase()
+    const q = foldSearch(partFilter)
     if (!q) return particularOptions
-    return particularOptions.filter(
-      (p) =>
-        p.label.toLowerCase().includes(q) ||
-        p.section.toLowerCase().includes(q) ||
-        `${p.section} ${p.label}`.toLowerCase().includes(q)
+    return particularOptions.filter((p) =>
+      foldSearch(`${p.section} ${p.label} ${p.keywords ?? ""}`).includes(q)
     )
   }, [particularOptions, partFilter])
 

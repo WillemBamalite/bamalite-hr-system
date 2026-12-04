@@ -24,7 +24,7 @@ const TEMPLATE_SHIP_NAMES = [
   "Voluntas",
 ]
 
-export type ParticularFieldOption = { id: string; section: string; label: string }
+export type ParticularFieldOption = { id: string; section: string; label: string; keywords?: string }
 
 export function collectParticularFieldCatalog(): ParticularFieldOption[] {
   const seen = new Set<string>()
@@ -38,7 +38,12 @@ export function collectParticularFieldCatalog(): ParticularFieldOption[] {
         const id = getParticularFieldKey(section.title, item.label)
         if (seen.has(id)) continue
         seen.add(id)
-        out.push({ id, section: section.title, label: item.label })
+        out.push({
+          id,
+          section: section.title,
+          label: item.label,
+          keywords: item.label === "Numéro d'immatriculation" ? "gr gr-nummer gr nummer" : undefined,
+        })
       }
     }
   }
