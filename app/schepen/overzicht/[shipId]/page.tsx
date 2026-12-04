@@ -4833,7 +4833,13 @@ export default function ShipParticularsPage() {
       <main className="w-full py-6 md:py-8 px-3 md:px-4 max-w-6xl mx-auto print:max-w-none print:px-0 print:py-0">
         <div className="mb-4 flex items-center justify-between gap-3 print:hidden">
           <div className="flex items-center gap-3">
-            <Link href="/schepen/overzicht">
+            <Link
+              href={
+                searchParams?.get("van") === "certificaten"
+                  ? "/schepen/certificaten"
+                  : "/schepen/overzicht"
+              }
+            >
               <Button variant="ghost" size="sm">
                 <ArrowLeft className="w-4 h-4 mr-2" />
                 Terug

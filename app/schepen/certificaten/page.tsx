@@ -38,7 +38,7 @@ function ShipCertificateTile({ ship }: { ship: ShipCertRow }) {
         : "border-2 border-emerald-600 bg-emerald-100 shadow-sm hover:bg-emerald-200/90 hover:border-emerald-700"
 
   return (
-    <Link href={`/schepen/overzicht/${ship.id}`} className="block">
+    <Link href={`/schepen/overzicht/${ship.id}?van=certificaten`} className="block">
       <Card className={`h-full hover:shadow-lg transition-all cursor-pointer ${tileStyle}`}>
         <CardContent className="p-4">
           <div className="flex items-start justify-between gap-2 mb-3">
