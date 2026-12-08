@@ -25,6 +25,11 @@ import { supabase } from "@/lib/supabase"
 
 const ABSENT_MARKER = "[AFWEZIG]"
 
+function isAbsentSickRecord(record: any) {
+  const notes = String(record?.notes || "").toUpperCase()
+  return record?.crewMember?.status === "afwezig" || notes.includes(ABSENT_MARKER)
+}
+
 export default function ZiektePage() {
   const { crew, sickLeave, loading, error, updateCrew, updateSickLeave, addStandBackRecord } = useSupabaseData()
   const { t, locale } = useLanguage()
@@ -41,6 +46,7 @@ export default function ZiektePage() {
   const [recoveryDialogOpen, setRecoveryDialogOpen] = useState(false)
   const [recoveryRecord, setRecoveryRecord] = useState<any>(null)
   const [recoveryDate, setRecoveryDate] = useState("")
+  const [sendOfficeMail, setSendOfficeMail] = useState<boolean | null>(null)
   const uiText = {
     subtitle: locale === "de" ? "Aktive Krankmeldungen und Krankheitsverwaltung" : "Actieve ziekmeldingen en ziekte management",
     newSickLeave: locale === "de" ? "Neue Krankmeldung" : "Nieuwe ziekmelding",
@@ -411,12 +417,18 @@ export default function ZiektePage() {
     // Open recovery dialog
     setRecoveryRecord(record)
     setRecoveryDate("")
+    setSendOfficeMail(null)
     setRecoveryDialogOpen(true)
   }
 
   const handleRecoveryConfirm = async () => {
+    const isAbsentRecovery = isAbsentSickRecord(recoveryRecord)
     if (!recoveryRecord || !recoveryDate) {
       alert("Vul een datum in voor terugkeer aan boord")
+      return
+    }
+    if (!isAbsentRecovery && sendOfficeMail === null) {
+      alert("Kies of er een mail naar Tanja en Nautic wordt verstuurd")
       return
     }
 
@@ -502,11 +514,7 @@ export default function ZiektePage() {
       const result = await addStandBackRecord(standBackRecord)
       console.log('✅ Stand back record created in Supabase:', result)
 
-      const recoveryNotes = String(recoveryRecord.notes || "").toUpperCase()
-      const isAbsentRecovery =
-        recoveryRecord.crewMember?.status === "afwezig" || recoveryNotes.includes(ABSENT_MARKER)
-
-      if (!isAbsentRecovery) {
+      if (!isAbsentRecovery && sendOfficeMail) {
         try {
           const fullName = `${recoveryRecord.crewMember?.first_name || ""} ${recoveryRecord.crewMember?.last_name || ""}`.trim()
           const emailResponse = await fetch("/api/send-sick-leave-email", {
@@ -1294,11 +1302,38 @@ export default function ZiektePage() {
               </p>
             </div>
 
+            {!isAbsentSickRecord(recoveryRecord) && (
+              <div className="space-y-2">
+                <p className="text-sm font-medium text-gray-900">
+                  Wil je dat er een mail naar Tanja en Nautic wordt verstuurd?
+                </p>
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    variant={sendOfficeMail === true ? "default" : "outline"}
+                    onClick={() => setSendOfficeMail(true)}
+                  >
+                    Ja
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={sendOfficeMail === false ? "default" : "outline"}
+                    onClick={() => setSendOfficeMail(false)}
+                  >
+                    Nee
+                  </Button>
+                </div>
+              </div>
+            )}
+
             <div className="flex justify-end space-x-2 pt-4">
               <Button variant="outline" onClick={() => setRecoveryDialogOpen(false)}>
                 Annuleren
               </Button>
-              <Button onClick={handleRecoveryConfirm} disabled={!recoveryDate}>
+              <Button
+                onClick={handleRecoveryConfirm}
+                disabled={!recoveryDate || (!isAbsentSickRecord(recoveryRecord) && sendOfficeMail === null)}
+              >
                 Beter melden
               </Button>
             </div>

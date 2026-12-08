@@ -2,6 +2,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -40,6 +41,8 @@ export default function NieuwZiektePage() {
   const [showSearchResults, setShowSearchResults] = useState(false)
   const [attachmentFile, setAttachmentFile] = useState<File | null>(null)
   const [uploadingAttachment, setUploadingAttachment] = useState(false)
+  const [officeMailDialogOpen, setOfficeMailDialogOpen] = useState(false)
+  const [saving, setSaving] = useState(false)
 
   // Haal alle crew members op
   const crewMembers = crew.filter((member: any) => 
@@ -63,12 +66,10 @@ export default function NieuwZiektePage() {
     setShowSearchResults(false)
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-
+  const validateSickForm = () => {
     if (!formData.crewMemberId || !formData.startDate) {
       alert("Vul alle verplichte velden in")
-      return
+      return false
     }
 
     // PREVENTIEVE FIX: Controleer of er al een actieve ziekmelding is voor deze crew member
@@ -82,8 +83,26 @@ export default function NieuwZiektePage() {
       const crewName = crewMember ? `${crewMember.first_name} ${crewMember.last_name}` : formData.crewMemberId;
       
       alert(`⚠️ ${crewName} heeft al een actieve ziekmelding!\n\nStartdatum: ${existingSickLeaves[0].start_date}\nStatus: ${existingSickLeaves[0].status}\n\nGa eerst naar het ziekte overzicht om de bestaande ziekmelding te beheren.`);
-      return;
+      return false;
     }
+
+    return true
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!validateSickForm()) return
+    if (formData.registrationType === "afwezig") {
+      await createRegistration(false)
+      return
+    }
+    setOfficeMailDialogOpen(true)
+  }
+
+  const createRegistration = async (sendOfficeMail: boolean) => {
+    if (saving) return
+    setOfficeMailDialogOpen(false)
+    setSaving(true)
 
     try {
       // Maak nieuwe ziekmelding
@@ -221,7 +240,7 @@ export default function NieuwZiektePage() {
         }
       }
 
-      if (!isAbsentRegistration) {
+      if (sendOfficeMail && !isAbsentRegistration) {
         try {
           const emailResponse = await fetch("/api/send-sick-leave-email", {
             method: "POST",
@@ -251,6 +270,8 @@ export default function NieuwZiektePage() {
       console.error("Error creating sick leave:", error)
       const errorMessage = error instanceof Error ? error.message : JSON.stringify(error, null, 2)
       alert("Fout bij het registreren van de ziekmelding: " + errorMessage)
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -506,7 +527,7 @@ export default function NieuwZiektePage() {
                   Annuleren
                 </Button>
               </Link>
-              <Button type="submit" className="bg-red-600 hover:bg-red-700" disabled={uploadingAttachment}>
+              <Button type="submit" className="bg-red-600 hover:bg-red-700" disabled={uploadingAttachment || saving}>
                 <UserX className="w-4 h-4 mr-2" />
                 {uploadingAttachment
                   ? "Uploaden..."
@@ -518,6 +539,28 @@ export default function NieuwZiektePage() {
           </form>
         </CardContent>
       </Card>
+
+      <Dialog open={officeMailDialogOpen} onOpenChange={setOfficeMailDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Mail naar Tanja en Nautic</DialogTitle>
+            <DialogDescription>
+              Wil je dat er een mail naar Tanja en Nautic wordt verstuurd over deze ziekmelding?
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button type="button" variant="outline" onClick={() => setOfficeMailDialogOpen(false)} disabled={saving}>
+              Annuleren
+            </Button>
+            <Button type="button" variant="outline" onClick={() => void createRegistration(false)} disabled={saving}>
+              Nee, geen mail
+            </Button>
+            <Button type="button" className="bg-red-600 hover:bg-red-700" onClick={() => void createRegistration(true)} disabled={saving}>
+              Ja, verstuur de mail
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 } 
