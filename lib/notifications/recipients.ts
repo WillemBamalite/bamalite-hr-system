@@ -15,8 +15,6 @@ const PROD_DAILY_EMAIL_MANAGEMENT = [
 
 const PROD_DAILY_EMAIL_OFFICE = [
   "karina@bamalite.com",
-  "tanja@bamalite.com",
-  "lucie@bamalite.com",
 ] as const
 
 const PROD_BIRTHDAY_EMAIL = "nautic@bamalite.com"
