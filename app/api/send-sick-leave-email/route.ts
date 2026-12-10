@@ -49,7 +49,9 @@ export async function POST(request: NextRequest) {
     }
 
     const isRecovered = kind === "recovered"
-    const subject = isRecovered ? `Wieder an Bord: ${name}` : `Krankmeldung: ${name}`
+    const subject = isRecovered
+      ? `NUR ZUR INFO: Wieder an Bord: ${name}`
+      : `NUR ZUR INFO: Krankmeldung: ${name}`
     const intro = isRecovered
       ? `${name} wurde wieder gesund gemeldet.`
       : `${name} wurde krankgemeldet.`
@@ -70,7 +72,8 @@ export async function POST(request: NextRequest) {
       ...rows.map(([label, value]) => `${label}: ${value}`),
       ...(attestLine ? ["", attestLine] : []),
       "",
-      "Diese Nachricht wurde automatisch von Bamalite HR gesendet.",
+      "Groet,",
+      "Willem van der Bent",
     ].join("\n")
 
     const htmlRows = rows
@@ -90,9 +93,7 @@ export async function POST(request: NextRequest) {
         <p style="margin:0 0 16px 0;">${escapeHtml(intro)}</p>
         <table style="border-collapse:collapse;">${htmlRows}</table>
         ${attestLine ? `<p style="margin:16px 0 0 0;">${escapeHtml(attestLine)}</p>` : ""}
-        <p style="margin-top:20px; color:#6b7280; font-size:12px;">
-          Diese Nachricht wurde automatisch von Bamalite HR gesendet.
-        </p>
+        <p style="margin:20px 0 0 0;">Groet,<br>Willem van der Bent</p>
       </div>
     `
 
