@@ -4,7 +4,7 @@ import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import fs from 'fs'
 import path from 'path'
 import { supabase } from '@/lib/supabase'
-import { requireApiAccess } from '@/lib/api-security'
+import { getAuthenticatedUser } from '@/lib/api-security'
 
 // Zorg dat deze route altijd op de Node.js runtime draait
 export const runtime = 'nodejs'
@@ -144,8 +144,16 @@ async function generateFilledCertificatePDF(crewName: string, expiryDate: string
 
 export async function POST(request: NextRequest) {
   try {
-    const accessError = await requireApiAccess(request, 'authenticated')
-    if (accessError) return accessError
+    const user = await getAuthenticatedUser(request)
+    if (!user) {
+      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
+    }
+    if ((user.email || '').trim().toLowerCase() !== 'willem@bamalite.com') {
+      return NextResponse.json(
+        { success: false, error: 'Alleen Willem kan deze mail naar de persoon sturen.' },
+        { status: 403 }
+      )
+    }
 
     const body = await request.json()
     const { crewName, expiryDate, expiryDateForPDF, daysUntilExpiry, recipientEmail, sickLeaveId } = body

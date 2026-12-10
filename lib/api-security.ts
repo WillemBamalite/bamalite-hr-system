@@ -44,6 +44,12 @@ function deny(message = "Unauthorized", status = 401) {
   return NextResponse.json({ success: false, error: message }, { status })
 }
 
+export async function getAuthenticatedUser(request: NextRequest) {
+  const token = getBearerToken(request)
+  if (!token) return null
+  return getUserFromToken(token)
+}
+
 export async function requireApiAccess(
   request: NextRequest,
   mode: AccessMode

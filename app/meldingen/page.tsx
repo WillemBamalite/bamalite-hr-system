@@ -146,6 +146,7 @@ export default function MeldingenPage() {
   const { user } = useAuth()
   const { crew, tasks, ships, sickLeave, loading, error } = useSupabaseData()
   const isOfficeMeldingenViewer = isTaskOfficeUser(user?.email)
+  const canSendCertificateEmail = (user?.email || "").trim().toLowerCase() === "willem@bamalite.com"
   const { visits, getShipsNotVisitedInDays } = useShipVisits()
   const [sendingCertificateEmailId, setSendingCertificateEmailId] = useState<string | null>(null)
   const [sentCertificateNotificationIds, setSentCertificateNotificationIds] = useState<Record<string, boolean>>({})
@@ -426,7 +427,7 @@ export default function MeldingenPage() {
                                           <span className="text-xs text-green-800">Verstuurd op: {sentOnText}</span>
                                         )}
                                       </div>
-                                    ) : (
+                                    ) : canSendCertificateEmail ? (
                                       <Button
                                         type="button"
                                         size="sm"
@@ -444,6 +445,8 @@ export default function MeldingenPage() {
                                             ? "Wil je diegene mail sturen?"
                                             : "Geen e-mail bekend"}
                                       </Button>
+                                    ) : (
+                                      <p className="text-xs text-gray-500">Alleen Willem kan deze mail naar de persoon sturen.</p>
                                     )}
                                   </div>
                                 )}
