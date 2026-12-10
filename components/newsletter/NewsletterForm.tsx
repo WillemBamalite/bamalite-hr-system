@@ -425,7 +425,7 @@ export function NewsletterForm({ content, setContent, crew, ships, incidents, ev
               <>
                 <div className="font-medium text-slate-900">{person.fullName}</div>
                 <div className="text-sm text-slate-600">
-                  {person.shipName ? `${person.shipName} • ` : ""}gestart {person.dateLabel}
+                  {person.company ? `${person.company} • ` : ""}gestart {person.dateLabel}
                 </div>
               </>
             )}

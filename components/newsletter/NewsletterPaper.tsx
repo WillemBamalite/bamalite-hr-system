@@ -582,7 +582,7 @@ export function NewsletterPaper({ month, events, content, crew, ships }: Props) 
                 <div key={person.id} className="np-person">
                   <div className="np-person-name">{person.fullName}</div>
                   <div className="np-person-meta">
-                    {person.shipName ? `${person.shipName} • ` : ""}gestart {person.dateLabel}
+                    {person.company ? `${person.company} • ` : ""}gestart {person.dateLabel}
                   </div>
                 </div>
               ))}

@@ -9,6 +9,7 @@ export type NewsletterPerson = {
   id: string
   fullName: string
   shipName: string
+  company: string
   detail: string
   sortDateValue?: number
   years?: number
@@ -79,6 +80,7 @@ export function buildNewsletterEvents(crew: any[] | null | undefined, ships: any
     if (!member || member.is_dummy) return
     const fullName = `${member.first_name || ""} ${member.last_name || ""}`.replace(/\s+/g, " ").trim()
     const shipName = shipNameById.get(String(member.ship_id || "")) || ""
+    const company = String(member.company || "").trim()
 
     const outDate = parseFlexibleDate(member.out_of_service_date)
     if (outDate && inSameMonth(outDate, selectedMonth)) {
@@ -86,6 +88,7 @@ export function buildNewsletterEvents(crew: any[] | null | undefined, ships: any
         id: `leave-${member.id}`,
         fullName,
         shipName,
+        company,
         detail: "",
       })
     }
@@ -103,7 +106,8 @@ export function buildNewsletterEvents(crew: any[] | null | undefined, ships: any
         id: `join-${member.id}`,
         fullName,
         shipName,
-        detail: `${format(inDate, "dd-MM-yyyy")} • ${shipName || "Geen schip"}`,
+        company,
+        detail: company ? `${format(inDate, "dd-MM-yyyy")} • ${company}` : format(inDate, "dd-MM-yyyy"),
         sortDateValue: inDate.getTime(),
         dateLabel: format(inDate, "d MMMM", { locale: nl }),
       })
@@ -120,6 +124,7 @@ export function buildNewsletterEvents(crew: any[] | null | undefined, ships: any
             id: `ann-${member.id}-${years}`,
             fullName,
             shipName,
+            company,
             years,
             detail: `${years} jaar • ${format(anniversaryDate, "dd-MM-yyyy")}`,
             dateLabel: format(anniversaryDate, "d MMMM", { locale: nl }),
@@ -136,6 +141,7 @@ export function buildNewsletterEvents(crew: any[] | null | undefined, ships: any
           id: `bd-${member.id}`,
           fullName,
           shipName,
+          company,
           detail: format(birthdayThisYear, "dd-MM"),
           sortDateValue: birthdayThisYear.getTime(),
           dayLabel: format(birthdayThisYear, "dd MMM", { locale: nl }).replace(".", ""),
