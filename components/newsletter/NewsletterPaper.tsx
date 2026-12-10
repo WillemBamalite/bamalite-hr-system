@@ -463,7 +463,10 @@ export function NewsletterPaper({ month, events, content, crew, ships }: Props) 
     .np-closing {
       margin: 2mm 0 0; font-family: var(--font-news-display), Georgia, serif; font-style: italic; color: #10243f;
     }
-    .np-print-page { display: none; }
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
     @media screen {
       .newsletter-print-root.is-preview { background: #e6e0d4; padding: 28px 12px 48px; }
       .newsletter-print-root.is-preview .np-sheet {
@@ -472,23 +475,16 @@ export function NewsletterPaper({ month, events, content, crew, ships }: Props) 
       }
     }
     @media print {
-      .np-sheet { page: nieuwsbrief; }
-      @page nieuwsbrief {
+      @page {
         size: A4 portrait;
         margin: 0;
       }
+      html, body { margin: 0 !important; padding: 0 !important; }
       .newsletter-print-root { display: block !important; background: white !important; padding: 0 !important; }
       .newsletter-editor, .dashboard-header, .print-header { display: none !important; }
       .np-sheet {
         width: auto !important; margin: 0 !important; box-shadow: none !important; background: white !important;
         padding: 12mm 14mm 16mm !important;
-      }
-      .np-print-page {
-        display: block; position: fixed; right: 14mm; bottom: 6mm;
-        font-family: "Segoe UI", sans-serif; font-size: 8pt; color: #10243f;
-      }
-      .np-print-page::after {
-        content: counter(page, decimal-leading-zero) "  /  " counter(pages, decimal-leading-zero);
       }
     }
   `
@@ -497,7 +493,6 @@ export function NewsletterPaper({ month, events, content, crew, ships }: Props) 
     <>
       <style dangerouslySetInnerHTML={{ __html: css }} />
       <article className={`np-sheet${isDecember ? " is-december" : ""}`}>
-        <span className="np-print-page" aria-hidden="true" />
         <header className="np-mast">
           {isDecember ? <DecemberGarland /> : null}
           <div className="np-mast-top">

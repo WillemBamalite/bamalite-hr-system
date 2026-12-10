@@ -29,8 +29,13 @@ export default function MonthlyNewsletterPage() {
   useEffect(() => {
     document.body.classList.add("newsletter-page-mode")
     const previousTitle = document.title
+    const style = document.createElement("style")
+    style.setAttribute("data-newsletter-print", "true")
+    style.textContent = "@page { size: A4 portrait; margin: 0 !important; }"
+    document.head.appendChild(style)
     const hideBrowserHeader = () => {
-      document.title = " "
+      document.title = "\u00a0"
+      document.head.appendChild(style)
     }
     const restoreTitle = () => {
       document.title = previousTitle
@@ -42,6 +47,7 @@ export default function MonthlyNewsletterPage() {
       window.removeEventListener("beforeprint", hideBrowserHeader)
       window.removeEventListener("afterprint", restoreTitle)
       document.title = previousTitle
+      style.remove()
     }
   }, [])
 
