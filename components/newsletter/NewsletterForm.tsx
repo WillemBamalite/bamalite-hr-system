@@ -578,7 +578,7 @@ export function NewsletterForm({ content, setContent, crew, ships, incidents, ev
       </Section>
 
       <Section kicker="Hoofdartikel" title="Schip of bemanningslid in de spotlight" hint="Niet ingevulde velden komen niet in de krant. Foto's komen onder elkaar naast de tekst.">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <Field label="Type">
             <select
               value={content.spotlight.type}
@@ -624,6 +624,14 @@ export function NewsletterForm({ content, setContent, crew, ships, incidents, ev
               </select>
             </Field>
           )}
+          <Field label="Of een andere naam">
+            <input
+              value={content.spotlight.customName || ""}
+              onChange={(event) => patchSpotlight({ customName: event.target.value })}
+              placeholder={content.spotlight.type === "ship" ? "Schip dat niet in de lijst staat" : "Naam die niet in de bemanningslijst staat"}
+              className={inputClass}
+            />
+          </Field>
         </div>
         <div className="mt-3 grid grid-cols-1 gap-3">
           <Field label={`Foto's, maximaal ${SPOTLIGHT_PHOTO_LIMIT}`}>

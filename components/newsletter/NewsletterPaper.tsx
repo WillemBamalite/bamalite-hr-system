@@ -215,6 +215,40 @@ function agendaParts(date: string) {
   }
 }
 
+function DecemberGarland() {
+  return (
+    <svg className="np-garland" aria-hidden="true">
+      <defs>
+        <pattern id="np-december-garland" width="148" height="32" patternUnits="userSpaceOnUse">
+          <polygon points="18,3 24,13 12,13" fill="#10243f" />
+          <polygon points="18,9 26,19 10,19" fill="#10243f" />
+          <polygon points="18,15 28,28 8,28" fill="#10243f" />
+          <rect x="16.2" y="28" width="3.6" height="3.4" fill="#9c7c45" />
+          <g fill="none" stroke="#9c7c45" strokeWidth="1.2" strokeLinecap="round">
+            <line x1="50" y1="7" x2="50" y2="25" />
+            <line x1="41" y1="16" x2="59" y2="16" />
+            <line x1="43.6" y1="9.6" x2="56.4" y2="22.4" />
+            <line x1="43.6" y1="22.4" x2="56.4" y2="9.6" />
+          </g>
+          <circle cx="50" cy="16" r="1.35" fill="#9c7c45" />
+          <polygon points="82,6 84.4,12.6 91.4,12.6 85.7,16.7 88,23.4 82,19.3 76,23.4 78.3,16.7 72.6,12.6 79.6,12.6" fill="#8e2432" />
+          <g fill="none" stroke="#10243f" strokeWidth="1.1" strokeLinecap="round">
+            <line x1="110" y1="8" x2="110" y2="24" />
+            <line x1="102" y1="16" x2="118" y2="16" />
+            <line x1="104.4" y1="10.4" x2="115.6" y2="21.6" />
+            <line x1="104.4" y1="21.6" x2="115.6" y2="10.4" />
+          </g>
+          <polygon points="136,5 141,14 131,14" fill="#9c7c45" />
+          <polygon points="136,10 143,20 129,20" fill="#9c7c45" />
+          <polygon points="136,15 145,28 127,28" fill="#9c7c45" />
+          <rect x="134.3" y="28" width="3.4" height="3.4" fill="#10243f" />
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#np-december-garland)" />
+    </svg>
+  )
+}
+
 export function NewsletterPaper({ month, events, content, crew, ships }: Props) {
   const monthTitle = format(month, "MMMM yyyy", { locale: nl })
   const monthTitleCap = monthTitle.charAt(0).toUpperCase() + monthTitle.slice(1)
@@ -223,7 +257,8 @@ export function NewsletterPaper({ month, events, content, crew, ships }: Props) 
 
   const kpis = content.kpis.filter((item) => item.value.trim() || item.title.trim())
   const spotlight = content.spotlight
-  const spotlightName = spotlight.type === "ship" ? shipNameOf(ships, spotlight.shipId) : crewNameOf(crew, spotlight.crewId)
+  const listedName = spotlight.type === "ship" ? shipNameOf(ships, spotlight.shipId) : crewNameOf(crew, spotlight.crewId)
+  const spotlightName = (spotlight.customName || "").trim() || listedName
   const spotlightPhotos = (spotlight.photos?.length ? spotlight.photos : spotlight.photoDataUrl ? [spotlight.photoDataUrl] : []).filter(Boolean)
   const spotlightBits = [spotlight.intro, spotlight.functie, spotlight.special, spotlight.fact, spotlight.quote, spotlightName, ...spotlightPhotos]
     .some((value) => String(value || "").trim())
@@ -260,6 +295,7 @@ export function NewsletterPaper({ month, events, content, crew, ships }: Props) 
   const showFleet = Boolean(content.opsUpdate.trim()) || opsItems.length > 0 || showChart || showSafety
   const showFromShips = photos.length > 0 || agenda.length > 0 || showOffice
   const birthdayColumns = birthdays.length >= 9 ? 3 : birthdays.length >= 4 ? 2 : 1
+  const isDecember = month.getMonth() === 11
 
   const css = `
     .newsletter-print-root { display: none; }
@@ -298,11 +334,8 @@ export function NewsletterPaper({ month, events, content, crew, ships }: Props) 
       font-size: 28pt; line-height: 0.9; font-weight: 700;
     }
     .np-edition-year { font-size: 11pt; letter-spacing: 0.14em; font-weight: 700; }
-    .np-tagline {
-      margin-top: 3mm; padding-top: 1.5mm; border-top: 1.5px solid #9c7c45;
-      font-size: 8.5pt; letter-spacing: 0.18em; text-transform: uppercase;
-      color: #10243f; text-align: center; font-weight: 700;
-    }
+    .np-garland { display: block; width: 100%; height: 8.5mm; margin: 0 0 3.5mm; }
+    .np-sheet.is-december .np-mast { border-bottom: 2.2mm solid #8e2432; }
     .np-rule { border: 0; border-top: 1px solid #d9d1c3; margin: 4.5mm 0 3.5mm; }
     .np-part {
       display: flex; align-items: center; gap: 3mm; margin: 5mm 0 3mm;
@@ -430,6 +463,7 @@ export function NewsletterPaper({ month, events, content, crew, ships }: Props) 
     .np-closing {
       margin: 2mm 0 0; font-family: var(--font-news-display), Georgia, serif; font-style: italic; color: #10243f;
     }
+    .np-print-page { display: none; }
     @media screen {
       .newsletter-print-root.is-preview { background: #e6e0d4; padding: 28px 12px 48px; }
       .newsletter-print-root.is-preview .np-sheet {
@@ -438,27 +472,34 @@ export function NewsletterPaper({ month, events, content, crew, ships }: Props) 
       }
     }
     @media print {
-      @page {
+      .np-sheet { page: nieuwsbrief; }
+      @page nieuwsbrief {
         size: A4 portrait;
-        margin: 11mm 12mm 16mm 12mm;
-        @bottom-right {
-          content: counter(page, decimal-leading-zero) "  /  " counter(pages, decimal-leading-zero);
-          font-family: "Segoe UI", sans-serif;
-          font-size: 8pt;
-          color: #10243f;
-        }
+        margin: 0;
       }
       .newsletter-print-root { display: block !important; background: white !important; padding: 0 !important; }
       .newsletter-editor, .dashboard-header, .print-header { display: none !important; }
-      .np-sheet { width: auto !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; background: white !important; }
+      .np-sheet {
+        width: auto !important; margin: 0 !important; box-shadow: none !important; background: white !important;
+        padding: 12mm 14mm 16mm !important;
+      }
+      .np-print-page {
+        display: block; position: fixed; right: 14mm; bottom: 6mm;
+        font-family: "Segoe UI", sans-serif; font-size: 8pt; color: #10243f;
+      }
+      .np-print-page::after {
+        content: counter(page, decimal-leading-zero) "  /  " counter(pages, decimal-leading-zero);
+      }
     }
   `
 
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: css }} />
-      <article className="np-sheet">
+      <article className={`np-sheet${isDecember ? " is-december" : ""}`}>
+        <span className="np-print-page" aria-hidden="true" />
         <header className="np-mast">
+          {isDecember ? <DecemberGarland /> : null}
           <div className="np-mast-top">
             <div className="np-brand">
               <img src="/bemanningslijst-icon.png.png" alt="Bamalite" className="np-logo" />
@@ -474,7 +515,6 @@ export function NewsletterPaper({ month, events, content, crew, ships }: Props) 
               <div className="np-edition-year">{year}</div>
             </div>
           </div>
-          <div className="np-tagline">Mensen · Schepen · Operatie · Veiligheid · Foto&apos;s · Vooruitblik</div>
         </header>
 
         {content.intro.trim() ? <p className="np-lead">{content.intro.trim()}</p> : null}

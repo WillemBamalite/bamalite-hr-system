@@ -83,6 +83,8 @@ export type SpotlightContent = {
   type: "crew" | "ship"
   crewId: string
   shipId: string
+  /** Naam buiten de lijst. Ingevuld wint deze van het gekozen schip of bemanningslid. */
+  customName: string
   photoDataUrl: string
   photos: string[]
   intro: string
@@ -196,6 +198,7 @@ export function emptyContent(editionId: string): NewsletterContent {
       type: "crew",
       crewId: "",
       shipId: "",
+      customName: "",
       photoDataUrl: "",
       photos: [],
       intro: "",
@@ -284,6 +287,7 @@ function normalizeSpotlight(raw: unknown): SpotlightContent {
     type: row.type === "ship" ? "ship" : "crew",
     crewId: asText(row.crewId),
     shipId: asText(row.shipId),
+    customName: asText(row.customName),
     photoDataUrl: photos[0] || "",
     photos,
     intro: asText(row.intro),

@@ -28,8 +28,20 @@ export default function MonthlyNewsletterPage() {
   )
   useEffect(() => {
     document.body.classList.add("newsletter-page-mode")
+    const previousTitle = document.title
+    const hideBrowserHeader = () => {
+      document.title = " "
+    }
+    const restoreTitle = () => {
+      document.title = previousTitle
+    }
+    window.addEventListener("beforeprint", hideBrowserHeader)
+    window.addEventListener("afterprint", restoreTitle)
     return () => {
       document.body.classList.remove("newsletter-page-mode")
+      window.removeEventListener("beforeprint", hideBrowserHeader)
+      window.removeEventListener("afterprint", restoreTitle)
+      document.title = previousTitle
     }
   }, [])
 
