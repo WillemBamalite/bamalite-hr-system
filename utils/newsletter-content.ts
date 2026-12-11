@@ -141,12 +141,49 @@ export type WorkshopEntry = {
   years: string
 }
 
+export const RUBRIC_PHOTO_KEYS = [
+  "intro",
+  "figures",
+  "joining",
+  "birthdays",
+  "anniversaries",
+  "ops",
+  "chart",
+  "lesson",
+  "workshop",
+  "bft",
+  "agenda",
+  "office",
+] as const
+
+export type RubricPhotoKey = (typeof RUBRIC_PHOTO_KEYS)[number]
+export type RubricPhotos = Record<RubricPhotoKey, string>
+
+export function emptyRubricPhotos(): RubricPhotos {
+  return {
+    intro: "",
+    figures: "",
+    joining: "",
+    birthdays: "",
+    anniversaries: "",
+    ops: "",
+    chart: "",
+    lesson: "",
+    workshop: "",
+    bft: "",
+    agenda: "",
+    office: "",
+  }
+}
+
 export type NewsletterContent = {
   editionId: string
   intro: string
   kpis: KpiItem[]
   chart: NewsletterChart
   spotlight: SpotlightContent
+  crewSpotlight: SpotlightContent
+  rubricPhotos: RubricPhotos
   opsUpdate: string
   opsItems: OpsItem[]
   safety: SafetyMoment
@@ -188,25 +225,31 @@ export function emptyKpis(): KpiItem[] {
   }))
 }
 
+export function emptySpotlight(type: "crew" | "ship"): SpotlightContent {
+  return {
+    type,
+    crewId: "",
+    shipId: "",
+    customName: "",
+    photoDataUrl: "",
+    photos: [],
+    intro: "",
+    functie: "",
+    special: "",
+    fact: "",
+    quote: "",
+  }
+}
+
 export function emptyContent(editionId: string): NewsletterContent {
   return {
     editionId,
     intro: "",
     kpis: emptyKpis(),
     chart: { title: "", type: "bar", lines: "", points: [], note: "" },
-    spotlight: {
-      type: "crew",
-      crewId: "",
-      shipId: "",
-      customName: "",
-      photoDataUrl: "",
-      photos: [],
-      intro: "",
-      functie: "",
-      special: "",
-      fact: "",
-      quote: "",
-    },
+    spotlight: emptySpotlight("ship"),
+    crewSpotlight: emptySpotlight("crew"),
+    rubricPhotos: emptyRubricPhotos(),
     opsUpdate: "",
     opsItems: [],
     safety: { title: "", text: "", photoDataUrl: "" },
@@ -280,11 +323,11 @@ function normalizeSpotlightPhotos(row: Record<string, unknown>) {
   return photos.slice(0, SPOTLIGHT_PHOTO_LIMIT)
 }
 
-function normalizeSpotlight(raw: unknown): SpotlightContent {
+function normalizeSpotlight(raw: unknown, type: "crew" | "ship"): SpotlightContent {
   const row = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {}
   const photos = normalizeSpotlightPhotos(row)
   return {
-    type: row.type === "ship" ? "ship" : "crew",
+    type,
     crewId: asText(row.crewId),
     shipId: asText(row.shipId),
     customName: asText(row.customName),
@@ -296,6 +339,42 @@ function normalizeSpotlight(raw: unknown): SpotlightContent {
     fact: asText(row.fact),
     quote: asText(row.quote),
   }
+}
+
+function spotlightHasCopy(item: SpotlightContent) {
+  return [item.crewId, item.shipId, item.customName, item.intro, item.functie, item.special, item.fact, item.quote, item.photoDataUrl, ...item.photos]
+    .some((value) => String(value || "").trim())
+}
+
+/** Oude edities hadden één spotlight. Een persoon daaruit gaat naar het collegablok. */
+function splitSpotlights(rawSpotlight: unknown, rawCrew: unknown) {
+  const row = rawSpotlight && typeof rawSpotlight === "object" ? (rawSpotlight as Record<string, unknown>) : {}
+  const wasCrew = row.type === "crew"
+  if (rawCrew && typeof rawCrew === "object") {
+    return {
+      spotlight: normalizeSpotlight(rawSpotlight, "ship"),
+      crewSpotlight: normalizeSpotlight(rawCrew, "crew"),
+    }
+  }
+  if (wasCrew) {
+    const person = normalizeSpotlight(rawSpotlight, "crew")
+    return {
+      spotlight: emptySpotlight("ship"),
+      crewSpotlight: spotlightHasCopy(person) ? person : emptySpotlight("crew"),
+    }
+  }
+  return {
+    spotlight: normalizeSpotlight(rawSpotlight, "ship"),
+    crewSpotlight: emptySpotlight("crew"),
+  }
+}
+
+function normalizeRubricPhotos(raw: unknown): RubricPhotos {
+  const next = emptyRubricPhotos()
+  if (!raw || typeof raw !== "object") return next
+  const row = raw as Record<string, unknown>
+  for (const key of RUBRIC_PHOTO_KEYS) next[key] = asText(row[key])
+  return next
 }
 
 const OPS_IDS = new Set<OpsCategory>(["klasse", "biq", "vetting", "werf", "inspectie"])
@@ -399,7 +478,8 @@ export function normalizeContent(raw: unknown, editionId: string): NewsletterCon
     intro: asText(row.intro),
     kpis: normalizeKpis(row.kpis),
     chart: normalizeChart(row.chart),
-    spotlight: normalizeSpotlight(row.spotlight),
+    ...splitSpotlights(row.spotlight, row.crewSpotlight),
+    rubricPhotos: normalizeRubricPhotos(row.rubricPhotos),
     opsUpdate: asText(row.opsUpdate),
     opsItems: opsItems.filter((item) => item.category !== "vetting"),
     safety: {

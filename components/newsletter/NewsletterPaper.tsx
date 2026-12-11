@@ -4,10 +4,14 @@ import { format } from "date-fns"
 import { nl } from "date-fns/locale"
 import { figuresMonthLabel, parseFlexibleDate, type NewsletterEvents } from "@/utils/newsletter-events"
 import {
+  emptyRubricPhotos,
+  emptySpotlight,
   OPS_CATEGORIES,
   type NewsletterChart,
   type NewsletterContent,
   type OpsCategory,
+  type RubricPhotoKey,
+  type SpotlightContent,
   type WorkshopEntry,
 } from "@/utils/newsletter-content"
 
@@ -20,6 +24,58 @@ type Props = {
 }
 
 const OPS_ORDER: OpsCategory[] = ["klasse", "werf", "biq", "vetting", "inspectie"]
+
+function SpotlightStory({
+  kind,
+  item,
+  crew,
+  ships,
+}: {
+  kind: "ship" | "crew"
+  item: SpotlightContent
+  crew: any[]
+  ships: any[]
+}) {
+  const listedName = kind === "ship" ? shipNameOf(ships, item.shipId) : crewNameOf(crew, item.crewId)
+  const name = (item.customName || "").trim() || listedName
+  const photos = (item.photos?.length ? item.photos : item.photoDataUrl ? [item.photoDataUrl] : []).filter(Boolean)
+  const visible = [item.intro, kind === "crew" ? item.functie : "", kind === "ship" ? item.special : "", item.fact, item.quote, name, ...photos]
+    .some((value) => String(value || "").trim())
+  if (!visible) return null
+
+  return (
+    <section className={`np-spot ${photos.length ? "" : "no-photo"}`}>
+      <div className="np-spot-copy">
+        <div className="np-rubric">{kind === "ship" ? "Schip in de spotlight" : "Collega in de spotlight"}</div>
+        <h2 className="np-display np-spot-name">{name || "In de spotlight"}</h2>
+        {kind === "crew" && item.functie.trim() ? <div className="np-spot-role">{item.functie.trim()}</div> : null}
+        {item.intro.trim() ? <p>{item.intro.trim()}</p> : null}
+        {kind === "ship" && item.special.trim() ? (
+          <p>
+            <span className="np-label">Wat dit schip bijzonder maakt</span>
+            {item.special.trim()}
+          </p>
+        ) : null}
+        {item.fact.trim() ? (
+          <p>
+            <span className="np-label">Leuk weetje</span>
+            {item.fact.trim()}
+          </p>
+        ) : null}
+        {item.quote.trim() ? <blockquote className="np-quote">{item.quote.trim()}</blockquote> : null}
+      </div>
+      {photos.length ? (
+        <div className="np-spot-photos">
+          {photos.map((src, index) => (
+            <figure key={`${index}-${src.slice(0, 24)}`} className="np-spot-photo">
+              <img src={src} alt={name || "Spotlight"} />
+            </figure>
+          ))}
+        </div>
+      ) : null}
+    </section>
+  )
+}
 
 function shipNameOf(ships: any[], shipId: string) {
   const ship = (ships || []).find((item) => String(item.id) === shipId)
@@ -132,6 +188,26 @@ function filledWorkshop(items: WorkshopEntry[] | undefined) {
   return (items || []).filter((item) => item.name.trim())
 }
 
+function PhotoAside({
+  photo,
+  alt,
+  className,
+  children,
+}: {
+  photo: string
+  alt: string
+  className: string
+  children: React.ReactNode
+}) {
+  if (!photo) return <section className={className}>{children}</section>
+  return (
+    <section className={`${className} np-with-photo`}>
+      <div>{children}</div>
+      <img className="np-rubric-photo" src={photo} alt={alt} />
+    </section>
+  )
+}
+
 function ManualOfficePaper({
   rubric,
   meta,
@@ -141,6 +217,7 @@ function ManualOfficePaper({
   birthdays,
   anniversaries,
   news,
+  photo = "",
 }: {
   rubric: string
   meta: string
@@ -150,9 +227,10 @@ function ManualOfficePaper({
   birthdays: WorkshopEntry[]
   anniversaries: WorkshopEntry[]
   news: string
+  photo?: string
 }) {
   return (
-    <section className="np-block">
+    <PhotoAside photo={photo.trim()} alt={rubric} className="np-block">
       <div className="np-workshop-head">
         <div>
           <div className="np-rubric">{rubric}</div>
@@ -201,7 +279,7 @@ function ManualOfficePaper({
         </div>
       ) : null}
       {news.trim() ? <p className="np-plain">{news.trim()}</p> : null}
-    </section>
+    </PhotoAside>
   )
 }
 
@@ -256,19 +334,16 @@ export function NewsletterPaper({ month, events, content, crew, ships }: Props) 
   const year = month.getFullYear()
 
   const kpis = content.kpis.filter((item) => item.value.trim() || item.title.trim())
-  const spotlight = content.spotlight
-  const listedName = spotlight.type === "ship" ? shipNameOf(ships, spotlight.shipId) : crewNameOf(crew, spotlight.crewId)
-  const spotlightName = (spotlight.customName || "").trim() || listedName
-  const spotlightPhotos = (spotlight.photos?.length ? spotlight.photos : spotlight.photoDataUrl ? [spotlight.photoDataUrl] : []).filter(Boolean)
-  const spotlightBits = [spotlight.intro, spotlight.functie, spotlight.special, spotlight.fact, spotlight.quote, spotlightName, ...spotlightPhotos]
-    .some((value) => String(value || "").trim())
+  const crewSpotlight = content.crewSpotlight || emptySpotlight("crew")
+  const rubricPhotos = { ...emptyRubricPhotos(), ...(content.rubricPhotos || {}) }
+  const rubricPhoto = (key: RubricPhotoKey) => String(rubricPhotos[key] || "").trim()
   const opsItems = OPS_ORDER.filter((category) => category !== "vetting").flatMap((category) =>
     content.opsItems.filter((item) => item.category === category && (item.shipId || item.period.trim() || item.note.trim())),
   )
-  const showChart = chartPoints(content.chart).length > 0 && Boolean(content.chart.title.trim())
+  const showChart = (chartPoints(content.chart).length > 0 && Boolean(content.chart.title.trim())) || Boolean(rubricPhoto("chart"))
   const showSafety = Boolean(content.safety.title.trim() || content.safety.text.trim() || content.safety.photoDataUrl)
   const lesson = content.lesson || { title: "", text: "", incidentId: "", incidentLabel: "" }
-  const showLesson = Boolean(lesson.title.trim() || lesson.text.trim())
+  const showLesson = Boolean(lesson.title.trim() || lesson.text.trim() || rubricPhoto("lesson"))
   const photos = content.photos.filter((photo) => photo.imageDataUrl)
   const feature = photos[0]
   const gallery = photos.slice(1)
@@ -284,16 +359,16 @@ export function NewsletterPaper({ month, events, content, crew, ships }: Props) 
   const workshopJoining = filledWorkshop(content.workshopJoining)
   const workshopAnniversaries = filledWorkshop(content.workshopAnniversaries)
   const showWorkshop = Boolean(
-    workshopBirthdays.length || workshopJoining.length || workshopAnniversaries.length || (content.workshopNews || "").trim(),
+    workshopBirthdays.length || workshopJoining.length || workshopAnniversaries.length || (content.workshopNews || "").trim() || rubricPhoto("workshop"),
   )
   const hiddenPeople = new Set(content.hiddenPeople || [])
   const joining = events.joining.filter((person) => !hiddenPeople.has(person.id))
   const birthdays = events.birthdays.filter((person) => !hiddenPeople.has(person.id))
   const anniversaries = events.anniversaries.filter((person) => !hiddenPeople.has(person.id))
-  const showOffice = Boolean(content.officeUpdates.trim() || content.officeClosing.trim())
-  const showPeople = joining.length > 0 || birthdays.length > 0 || anniversaries.length > 0
-  const showFleet = Boolean(content.opsUpdate.trim()) || opsItems.length > 0 || showChart || showSafety
-  const showFromShips = photos.length > 0 || agenda.length > 0 || showOffice
+  const showOffice = Boolean(content.officeUpdates.trim() || content.officeClosing.trim() || rubricPhoto("office"))
+  const showPeople = joining.length > 0 || birthdays.length > 0 || anniversaries.length > 0 || Boolean(rubricPhoto("joining") || rubricPhoto("birthdays") || rubricPhoto("anniversaries"))
+  const showFleet = Boolean(content.opsUpdate.trim()) || opsItems.length > 0 || showChart || showSafety || Boolean(rubricPhoto("ops"))
+  const showFromShips = photos.length > 0 || agenda.length > 0 || showOffice || Boolean(rubricPhoto("agenda"))
   const birthdayColumns = birthdays.length >= 9 ? 3 : birthdays.length >= 4 ? 2 : 1
   const isDecember = month.getMonth() === 11
 
@@ -356,11 +431,21 @@ export function NewsletterPaper({ month, events, content, crew, ships }: Props) 
       margin: 0 0 4.5mm; font-family: var(--font-news-display), Georgia, serif;
       font-size: 12.5pt; line-height: 1.55; color: #1c1915;
     }
+    .np-with-photo {
+      display: grid; grid-template-columns: 1.45fr 0.7fr; gap: 5mm; align-items: start;
+    }
+    .np-lead-wrap { margin: 0 0 4.5mm; }
+    .np-lead-wrap .np-lead { margin: 0; }
+    .np-rubric-photo {
+      width: 100%; max-height: 62mm; object-fit: contain; background: #f6f3ec; display: block;
+    }
     .np-block { margin: 0 0 4.5mm; }
     .np-sheet > .np-block + .np-block:not(.np-chart),
+    .np-sheet > .np-spot + .np-spot,
     .np-sheet > .np-spot + .np-block:not(.np-chart),
     .np-sheet > .np-block + .np-spot,
     .np-sheet > .np-lead + .np-spot,
+    .np-sheet > .np-lead-wrap + .np-spot,
     .np-sheet > .np-mast + .np-spot,
     .np-sheet > .np-safety + .np-block:not(.np-chart),
     .np-sheet > .np-safety + .np-spot {
@@ -512,66 +597,49 @@ export function NewsletterPaper({ month, events, content, crew, ships }: Props) 
           </div>
         </header>
 
-        {content.intro.trim() ? <p className="np-lead">{content.intro.trim()}</p> : null}
-
-        {kpis.length > 0 ? (
-          <section className="np-block">
-            <div className="np-rubric">{figuresMonthLabel(month)}</div>
-            <div className="np-kpis" style={{ gridTemplateColumns: `repeat(${kpis.length}, minmax(0, 1fr))` }}>
-              {kpis.map((item) => (
-                <div key={item.id} className="np-kpi">
-                  {item.value.trim() ? <div className="np-kpi-value">{item.value.trim()}</div> : null}
-                  {item.title.trim() ? <div className="np-kpi-title">{item.title.trim()}</div> : null}
-                  {item.note.trim() ? <div className="np-kpi-note">{item.note.trim()}</div> : null}
-                </div>
-              ))}
+        {content.intro.trim() || rubricPhoto("intro") ? (
+          rubricPhoto("intro") ? (
+            <div className="np-lead-wrap np-with-photo">
+              {content.intro.trim() ? <p className="np-lead">{content.intro.trim()}</p> : null}
+              <img className="np-rubric-photo" src={rubricPhoto("intro")} alt="Maandboodschap" />
             </div>
-          </section>
+          ) : (
+            <p className="np-lead">{content.intro.trim()}</p>
+          )
         ) : null}
 
-        {spotlightBits ? (
-          <section className={`np-spot ${spotlightPhotos.length ? "" : "no-photo"}`}>
-            <div className="np-spot-copy">
-              <div className="np-rubric">{spotlight.type === "ship" ? "Schip in de spotlight" : "Collega in de spotlight"}</div>
-              <h2 className="np-display np-spot-name">{spotlightName || "In de spotlight"}</h2>
-              {spotlight.type === "crew" && spotlight.functie.trim() ? <div className="np-spot-role">{spotlight.functie.trim()}</div> : null}
-              {spotlight.intro.trim() ? <p>{spotlight.intro.trim()}</p> : null}
-              {spotlight.type === "ship" && spotlight.special.trim() ? (
-                <p>
-                  <span className="np-label">Wat dit schip bijzonder maakt</span>
-                  {spotlight.special.trim()}
-                </p>
-              ) : null}
-              {spotlight.fact.trim() ? (
-                <p>
-                  <span className="np-label">Leuk weetje</span>
-                  {spotlight.fact.trim()}
-                </p>
-              ) : null}
-              {spotlight.quote.trim() ? <blockquote className="np-quote">{spotlight.quote.trim()}</blockquote> : null}
-            </div>
-            {spotlightPhotos.length ? (
-              <div className="np-spot-photos">
-                {spotlightPhotos.map((src, index) => (
-                  <figure key={`${index}-${src.slice(0, 24)}`} className="np-spot-photo">
-                    <img src={src} alt={spotlightName || "Spotlight"} />
-                  </figure>
+        {kpis.length > 0 || rubricPhoto("figures") ? (
+          <PhotoAside photo={rubricPhoto("figures")} alt={figuresMonthLabel(month)} className="np-block">
+            <div className="np-rubric">{figuresMonthLabel(month)}</div>
+            {kpis.length > 0 ? (
+              <div className="np-kpis" style={{ gridTemplateColumns: `repeat(${kpis.length}, minmax(0, 1fr))` }}>
+                {kpis.map((item) => (
+                  <div key={item.id} className="np-kpi">
+                    {item.value.trim() ? <div className="np-kpi-value">{item.value.trim()}</div> : null}
+                    {item.title.trim() ? <div className="np-kpi-title">{item.title.trim()}</div> : null}
+                    {item.note.trim() ? <div className="np-kpi-note">{item.note.trim()}</div> : null}
+                  </div>
                 ))}
               </div>
             ) : null}
-          </section>
+          </PhotoAside>
         ) : null}
+
+        <SpotlightStory kind="ship" item={content.spotlight} crew={crew} ships={ships} />
+        <SpotlightStory kind="crew" item={crewSpotlight} crew={crew} ships={ships} />
 
         {showPeople ? <div className="np-part">Onze mensen</div> : null}
 
-        {joining.length > 0 ? (
-          <section className="np-block">
+        {joining.length > 0 || rubricPhoto("joining") ? (
+          <PhotoAside photo={rubricPhoto("joining")} alt="Welkom aan boord" className="np-block">
             <div className="np-rubric">Welkom aan boord</div>
-            <p className="np-blurb">
-              {joining.length === 1
-                ? "Wij verwelkomen onze nieuwe collega aan boord. Veel succes en welkom in het team."
-                : "Wij verwelkomen onze nieuwe collega’s aan boord. Veel succes en welkom in het team."}
-            </p>
+            {joining.length > 0 ? (
+              <p className="np-blurb">
+                {joining.length === 1
+                  ? "Wij verwelkomen onze nieuwe collega aan boord. Veel succes en welkom in het team."
+                  : "Wij verwelkomen onze nieuwe collega’s aan boord. Veel succes en welkom in het team."}
+              </p>
+            ) : null}
             <div className={joining.length >= 4 ? "np-cols-2" : ""}>
               {joining.map((person) => (
                 <div key={person.id} className="np-person">
@@ -582,17 +650,19 @@ export function NewsletterPaper({ month, events, content, crew, ships }: Props) 
                 </div>
               ))}
             </div>
-          </section>
+          </PhotoAside>
         ) : null}
 
-        {birthdays.length > 0 ? (
-          <section className="np-block">
+        {birthdays.length > 0 || rubricPhoto("birthdays") ? (
+          <PhotoAside photo={rubricPhoto("birthdays")} alt="Verjaardagen" className="np-block">
             <div className="np-rubric">Verjaardagen</div>
-            <p className="np-blurb">
-              {birthdays.length === 1
-                ? "Wij feliciteren onze jarige van deze maand."
-                : "Wij feliciteren iedereen die deze maand jarig is."}
-            </p>
+            {birthdays.length > 0 ? (
+              <p className="np-blurb">
+                {birthdays.length === 1
+                  ? "Wij feliciteren onze jarige van deze maand."
+                  : "Wij feliciteren iedereen die deze maand jarig is."}
+              </p>
+            ) : null}
             <div className="np-bdays" style={{ columnCount: birthdayColumns }}>
               {birthdays.map((person) => (
                 <div key={person.id} className="np-bday">
@@ -601,17 +671,19 @@ export function NewsletterPaper({ month, events, content, crew, ships }: Props) 
                 </div>
               ))}
             </div>
-          </section>
+          </PhotoAside>
         ) : null}
 
-        {anniversaries.length > 0 ? (
-          <section className="np-block">
+        {anniversaries.length > 0 || rubricPhoto("anniversaries") ? (
+          <PhotoAside photo={rubricPhoto("anniversaries")} alt="Dienstjubilea" className="np-block">
             <div className="np-rubric">Dienstjubilea</div>
-            <p className="np-blurb">
-              {anniversaries.length === 1
-                ? "Wij feliciteren onze collega met dit dienstjubileum."
-                : "Wij feliciteren onze collega’s met hun dienstjubileum."}
-            </p>
+            {anniversaries.length > 0 ? (
+              <p className="np-blurb">
+                {anniversaries.length === 1
+                  ? "Wij feliciteren onze collega met dit dienstjubileum."
+                  : "Wij feliciteren onze collega’s met hun dienstjubileum."}
+              </p>
+            ) : null}
             <div className={anniversaries.length > 1 ? "np-jubilees" : ""}>
               {anniversaries.map((person) => (
                 <article key={person.id} className="np-jubilee">
@@ -629,20 +701,20 @@ export function NewsletterPaper({ month, events, content, crew, ships }: Props) 
                 </article>
               ))}
             </div>
-          </section>
+          </PhotoAside>
         ) : null}
 
         {showFleet ? <div className="np-part">Onze vloot</div> : null}
 
-        {content.opsUpdate.trim() ? (
-          <section className="np-block np-keep">
+        {(content.opsUpdate.trim() || (rubricPhoto("ops") && opsItems.length === 0)) ? (
+          <PhotoAside photo={opsItems.length === 0 ? rubricPhoto("ops") : ""} alt="Operationele update" className="np-block np-keep">
             <div className="np-rubric">Operationele update</div>
-            <p className="np-plain">{content.opsUpdate.trim()}</p>
-          </section>
+            {content.opsUpdate.trim() ? <p className="np-plain">{content.opsUpdate.trim()}</p> : null}
+          </PhotoAside>
         ) : null}
 
-        {opsItems.length > 0 ? (
-          <section className="np-block">
+        {opsItems.length > 0 || (rubricPhoto("ops") && opsItems.length > 0) ? (
+          <PhotoAside photo={rubricPhoto("ops")} alt="Operationeel deze maand" className="np-block">
             <div className="np-rubric">Operationeel deze maand</div>
             <div className={opsItems.length > 1 ? "np-ops-grid" : ""}>
               {opsItems.map((item) => {
@@ -660,16 +732,16 @@ export function NewsletterPaper({ month, events, content, crew, ships }: Props) 
                 )
               })}
             </div>
-          </section>
+          </PhotoAside>
         ) : null}
 
         {showChart ? (
-          <section className="np-block np-chart np-keep">
+          <PhotoAside photo={rubricPhoto("chart")} alt="Vloot in cijfers" className="np-block np-chart np-keep">
             <div className="np-rubric">Vloot in cijfers</div>
-            <h2 className="np-display np-h">{content.chart.title.trim()}</h2>
-            <FleetChart chart={content.chart} />
+            {content.chart.title.trim() ? <h2 className="np-display np-h">{content.chart.title.trim()}</h2> : null}
+            {chartPoints(content.chart).length > 0 && content.chart.title.trim() ? <FleetChart chart={content.chart} /> : null}
             {content.chart.note.trim() ? <p className="np-chart-note">{content.chart.note.trim()}</p> : null}
-          </section>
+          </PhotoAside>
         ) : null}
 
         {showSafety ? (
@@ -686,14 +758,14 @@ export function NewsletterPaper({ month, events, content, crew, ships }: Props) 
         ) : null}
 
         {showLesson ? (
-          <section className="np-block np-lesson np-keep">
+          <PhotoAside photo={rubricPhoto("lesson")} alt="Lesson learned van de maand" className="np-block np-lesson np-keep">
             <div className="np-rubric">Lesson learned van de maand</div>
             {lesson.title.trim() ? <h2 className="np-display np-h">{lesson.title.trim()}</h2> : null}
             {lesson.text.trim() ? <p className="np-plain">{lesson.text.trim()}</p> : null}
             {lesson.incidentLabel.trim() ? (
               <p className="np-lesson-ref">Naar aanleiding van het incident: {lesson.incidentLabel.trim()}</p>
             ) : null}
-          </section>
+          </PhotoAside>
         ) : null}
 
         {showFromShips ? <div className="np-part">Vanaf de schepen</div> : null}
@@ -737,13 +809,15 @@ export function NewsletterPaper({ month, events, content, crew, ships }: Props) 
             birthdays={workshopBirthdays}
             anniversaries={workshopAnniversaries}
             news={content.workshopNews || ""}
+            photo={rubricPhoto("workshop")}
           />
         ) : null}
 
         {(filledWorkshop(content.bftBirthdays).length ||
           filledWorkshop(content.bftJoining).length ||
           filledWorkshop(content.bftAnniversaries).length ||
-          (content.bftNews || "").trim()) ? (
+          (content.bftNews || "").trim() ||
+          rubricPhoto("bft")) ? (
           <ManualOfficePaper
             rubric="Bevrachtingskantoor BFT"
             meta="BFT Tanker Logistics"
@@ -753,11 +827,12 @@ export function NewsletterPaper({ month, events, content, crew, ships }: Props) 
             birthdays={filledWorkshop(content.bftBirthdays)}
             anniversaries={filledWorkshop(content.bftAnniversaries)}
             news={content.bftNews || ""}
+            photo={rubricPhoto("bft")}
           />
         ) : null}
 
-        {agenda.length > 0 ? (
-          <section className="np-block">
+        {agenda.length > 0 || rubricPhoto("agenda") ? (
+          <PhotoAside photo={rubricPhoto("agenda")} alt="Wat komt eraan?" className="np-block">
             <div className="np-rubric">Wat komt eraan?</div>
             {agenda.map((item) => {
               const when = agendaParts(item.date)
@@ -780,15 +855,15 @@ export function NewsletterPaper({ month, events, content, crew, ships }: Props) 
                 </article>
               )
             })}
-          </section>
+          </PhotoAside>
         ) : null}
 
         {showOffice ? (
-          <section className="np-block np-keep">
+          <PhotoAside photo={rubricPhoto("office")} alt="Bericht van kantoor" className="np-block np-keep">
             <div className="np-rubric">Bericht van kantoor</div>
             {content.officeUpdates.trim() ? <p className="np-plain">{content.officeUpdates.trim()}</p> : null}
             {content.officeClosing.trim() ? <p className="np-closing">{content.officeClosing.trim()}</p> : null}
-          </section>
+          </PhotoAside>
         ) : null}
       </article>
     </>

@@ -8,6 +8,8 @@ import {
   OPS_CATEGORIES,
   chartLinesFromMonths,
   chartMonthValues,
+  emptyRubricPhotos,
+  emptySpotlight,
   newsletterUid,
   parseChartLines,
   SPOTLIGHT_PHOTO_LIMIT,
@@ -15,6 +17,7 @@ import {
   type NewsletterContent,
   type OpsCategory,
   type OpsItem,
+  type RubricPhotoKey,
   type SpotlightContent,
   type WorkshopEntry,
   type LessonLearned,
@@ -265,6 +268,178 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   )
 }
 
+function SpotlightEditor({
+  mode,
+  value,
+  onChange,
+  shipOptions,
+  crewOptions,
+  onPickImage,
+}: {
+  mode: "ship" | "crew"
+  value: SpotlightContent
+  onChange: (partial: Partial<SpotlightContent>) => void
+  shipOptions: { id: string; name: string }[]
+  crewOptions: { id: string; name: string; position: string }[]
+  onPickImage: (file: File | null, apply: (dataUrl: string) => void) => void
+}) {
+  const photos = value.photos?.length ? value.photos : value.photoDataUrl ? [value.photoDataUrl] : []
+  const setPhotos = (next: string[]) => {
+    const limited = next.slice(0, SPOTLIGHT_PHOTO_LIMIT)
+    onChange({ photos: limited, photoDataUrl: limited[0] || "" })
+  }
+
+  return (
+    <>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        {mode === "crew" ? (
+          <Field label="Bemanningslid">
+            <select
+              value={value.crewId}
+              onChange={(event) => {
+                const crewId = event.target.value
+                const member = crewOptions.find((item) => item.id === crewId)
+                onChange({ crewId, functie: member?.position || "" })
+              }}
+              className={inputClass}
+            >
+              <option value="">Kies bemanningslid...</option>
+              {crewOptions.map((member) => (
+                <option key={member.id} value={member.id}>
+                  {member.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+        ) : (
+          <Field label="Schip">
+            <select
+              value={value.shipId}
+              onChange={(event) => onChange({ shipId: event.target.value })}
+              className={inputClass}
+            >
+              <option value="">Kies schip...</option>
+              {shipOptions.map((ship) => (
+                <option key={ship.id} value={ship.id}>
+                  {ship.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
+        <Field label="Of een andere naam">
+          <input
+            value={value.customName || ""}
+            onChange={(event) => onChange({ customName: event.target.value })}
+            placeholder={mode === "ship" ? "Schip dat niet in de lijst staat" : "Naam die niet in de bemanningslijst staat"}
+            className={inputClass}
+          />
+        </Field>
+      </div>
+      <div className="mt-3 grid grid-cols-1 gap-3">
+        <Field label={`Foto's, maximaal ${SPOTLIGHT_PHOTO_LIMIT}`}>
+          <input
+            type="file"
+            accept="image/*"
+            className="text-sm"
+            disabled={photos.length >= SPOTLIGHT_PHOTO_LIMIT}
+            onChange={(event) => {
+              const file = event.target.files?.[0] || null
+              void onPickImage(file, (photoDataUrl) => setPhotos([...photos, photoDataUrl]))
+              event.currentTarget.value = ""
+            }}
+          />
+        </Field>
+        {photos.length > 0 ? (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {photos.map((src, index) => (
+              <div key={`${index}-${src.slice(0, 24)}`} className="rounded-md border border-slate-200 p-2">
+                <img src={src} alt="" className="h-28 w-full rounded bg-slate-100 object-contain" />
+                <div className="mt-2 flex flex-wrap gap-2 text-xs">
+                  <button type="button" className="text-[#10243f] disabled:opacity-40" disabled={index === 0} onClick={() => {
+                    const next = [...photos]
+                    const [item] = next.splice(index, 1)
+                    next.splice(index - 1, 0, item)
+                    setPhotos(next)
+                  }}>
+                    Omhoog
+                  </button>
+                  <button type="button" className="text-[#10243f] disabled:opacity-40" disabled={index === photos.length - 1} onClick={() => {
+                    const next = [...photos]
+                    const [item] = next.splice(index, 1)
+                    next.splice(index + 1, 0, item)
+                    setPhotos(next)
+                  }}>
+                    Omlaag
+                  </button>
+                  <button type="button" className="text-red-700" onClick={() => setPhotos(photos.filter((_, photoIndex) => photoIndex !== index))}>
+                    Verwijderen
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : null}
+        <Field label="Korte introductie">
+          <textarea value={value.intro} onChange={(event) => onChange({ intro: event.target.value })} className={areaClass} />
+        </Field>
+        {mode === "crew" ? (
+          <Field label="Functie">
+            <input value={value.functie} onChange={(event) => onChange({ functie: event.target.value })} className={inputClass} />
+          </Field>
+        ) : (
+          <Field label="Wat maakt dit schip bijzonder?">
+            <textarea value={value.special} onChange={(event) => onChange({ special: event.target.value })} className={areaClass} />
+          </Field>
+        )}
+        <Field label="Leuk weetje">
+          <textarea value={value.fact} onChange={(event) => onChange({ fact: event.target.value })} className={areaClass} />
+        </Field>
+        <Field label="Quote, optioneel">
+          <textarea value={value.quote} onChange={(event) => onChange({ quote: event.target.value })} className={areaClass} />
+        </Field>
+      </div>
+    </>
+  )
+}
+
+function OptionalPhoto({
+  label = "Foto, optioneel",
+  value,
+  onChange,
+  onPick,
+}: {
+  label?: string
+  value: string
+  onChange: (next: string) => void
+  onPick: (file: File | null, apply: (dataUrl: string) => void) => void
+}) {
+  return (
+    <div className="mt-3">
+      <Field label={label}>
+        <input
+          type="file"
+          accept="image/*"
+          className="text-sm"
+          onChange={(event) => {
+            const file = event.target.files?.[0] || null
+            void onPick(file, onChange)
+            event.currentTarget.value = ""
+          }}
+        />
+      </Field>
+      {value ? (
+        <div className="mt-2">
+          <img src={value} alt="" className="h-32 max-w-full rounded bg-slate-100 object-contain" />
+          <button type="button" className="mt-1 text-xs text-red-700" onClick={() => onChange("")}>
+            Foto verwijderen
+          </button>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
 export function NewsletterForm({ content, setContent, crew, ships, incidents, events, month }: Props) {
   const [photoShip, setPhotoShip] = useState("")
   const [photoLocation, setPhotoLocation] = useState("")
@@ -274,7 +449,18 @@ export function NewsletterForm({ content, setContent, crew, ships, incidents, ev
 
   const patch = (partial: Partial<NewsletterContent>) => setContent((current) => ({ ...current, ...partial }))
   const patchSpotlight = (partial: Partial<SpotlightContent>) =>
-    setContent((current) => ({ ...current, spotlight: { ...current.spotlight, ...partial } }))
+    setContent((current) => ({ ...current, spotlight: { ...current.spotlight, ...partial, type: "ship" } }))
+  const patchCrewSpotlight = (partial: Partial<SpotlightContent>) =>
+    setContent((current) => ({
+      ...current,
+      crewSpotlight: { ...(current.crewSpotlight || emptySpotlight("crew")), ...partial, type: "crew" },
+    }))
+  const setRubricPhoto = (key: RubricPhotoKey, value: string) =>
+    setContent((current) => ({
+      ...current,
+      rubricPhotos: { ...emptyRubricPhotos(), ...(current.rubricPhotos || {}), [key]: value },
+    }))
+  const rubricPhoto = (key: RubricPhotoKey) => (content.rubricPhotos || emptyRubricPhotos())[key] || ""
 
   const shipOptions = (ships || [])
     .map((ship) => ({ id: String(ship.id), name: String(ship.name || "").trim() }))
@@ -356,17 +542,6 @@ export function NewsletterForm({ content, setContent, crew, ships, incidents, ev
     } catch (err) {
       setPhotoError(err instanceof Error ? err.message : "Kon foto niet toevoegen.")
     }
-  }
-
-  const spotlightPhotos = content.spotlight.photos?.length
-    ? content.spotlight.photos
-    : content.spotlight.photoDataUrl
-      ? [content.spotlight.photoDataUrl]
-      : []
-
-  const setSpotlightPhotos = (next: string[]) => {
-    const photos = next.slice(0, SPOTLIGHT_PHOTO_LIMIT)
-    patchSpotlight({ photos, photoDataUrl: photos[0] || "" })
   }
 
   const addManualList = (
@@ -464,6 +639,11 @@ export function NewsletterForm({ content, setContent, crew, ships, incidents, ev
             )}
           />
         </div>
+        <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
+          <OptionalPhoto label="Foto bij Welkom aan boord" value={rubricPhoto("joining")} onChange={(value) => setRubricPhoto("joining", value)} onPick={onPickImage} />
+          <OptionalPhoto label="Foto bij Verjaardagen" value={rubricPhoto("birthdays")} onChange={(value) => setRubricPhoto("birthdays", value)} onPick={onPickImage} />
+          <OptionalPhoto label="Foto bij Dienstjubilea" value={rubricPhoto("anniversaries")} onChange={(value) => setRubricPhoto("anniversaries", value)} onPick={onPickImage} />
+        </div>
       </Section>
 
       <Section kicker="Opening" title="Maandboodschap" hint="Korte opening vanuit kantoor, direct onder de krantenkop.">
@@ -473,6 +653,7 @@ export function NewsletterForm({ content, setContent, crew, ships, incidents, ev
           placeholder="Bijvoorbeeld een korte groet aan de vloot..."
           className={areaClass}
         />
+        <OptionalPhoto value={rubricPhoto("intro")} onChange={(value) => setRubricPhoto("intro", value)} onPick={onPickImage} />
       </Section>
 
       <Section
@@ -519,6 +700,7 @@ export function NewsletterForm({ content, setContent, crew, ships, incidents, ev
             </div>
           ))}
         </div>
+        <OptionalPhoto label="Foto bij de cijfers, optioneel" value={rubricPhoto("figures")} onChange={(value) => setRubricPhoto("figures", value)} onPick={onPickImage} />
 
         <div className="mt-4 space-y-3 rounded-md border border-slate-200 p-3">
           <div className="font-medium text-[#10243f]">Grafiek</div>
@@ -574,148 +756,30 @@ export function NewsletterForm({ content, setContent, crew, ships, incidents, ev
               className={areaClass}
             />
           </Field>
+          <OptionalPhoto label="Foto bij de grafiek, optioneel" value={rubricPhoto("chart")} onChange={(value) => setRubricPhoto("chart", value)} onPick={onPickImage} />
         </div>
       </Section>
 
-      <Section kicker="Hoofdartikel" title="Schip of bemanningslid in de spotlight" hint="Niet ingevulde velden komen niet in de krant. Foto's komen onder elkaar naast de tekst.">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-          <Field label="Type">
-            <select
-              value={content.spotlight.type}
-              onChange={(event) => patchSpotlight({ type: event.target.value === "ship" ? "ship" : "crew" })}
-              className={inputClass}
-            >
-              <option value="crew">Bemanningslid</option>
-              <option value="ship">Schip</option>
-            </select>
-          </Field>
-          {content.spotlight.type === "crew" ? (
-            <Field label="Bemanningslid">
-              <select
-                value={content.spotlight.crewId}
-                onChange={(event) => {
-                  const crewId = event.target.value
-                  const member = crewOptions.find((item) => item.id === crewId)
-                  patchSpotlight({ crewId, functie: member?.position || "" })
-                }}
-                className={inputClass}
-              >
-                <option value="">Kies bemanningslid...</option>
-                {crewOptions.map((member) => (
-                  <option key={member.id} value={member.id}>
-                    {member.name}
-                  </option>
-                ))}
-              </select>
-            </Field>
-          ) : (
-            <Field label="Schip">
-              <select
-                value={content.spotlight.shipId}
-                onChange={(event) => patchSpotlight({ shipId: event.target.value })}
-                className={inputClass}
-              >
-                <option value="">Kies schip...</option>
-                {shipOptions.map((ship) => (
-                  <option key={ship.id} value={ship.id}>
-                    {ship.name}
-                  </option>
-                ))}
-              </select>
-            </Field>
-          )}
-          <Field label="Of een andere naam">
-            <input
-              value={content.spotlight.customName || ""}
-              onChange={(event) => patchSpotlight({ customName: event.target.value })}
-              placeholder={content.spotlight.type === "ship" ? "Schip dat niet in de lijst staat" : "Naam die niet in de bemanningslijst staat"}
-              className={inputClass}
-            />
-          </Field>
-        </div>
-        <div className="mt-3 grid grid-cols-1 gap-3">
-          <Field label={`Foto's, maximaal ${SPOTLIGHT_PHOTO_LIMIT}`}>
-            <input
-              type="file"
-              accept="image/*"
-              className="text-sm"
-              disabled={spotlightPhotos.length >= SPOTLIGHT_PHOTO_LIMIT}
-              onChange={(event) => {
-                const file = event.target.files?.[0] || null
-                void onPickImage(file, (photoDataUrl) => setSpotlightPhotos([...spotlightPhotos, photoDataUrl]))
-                event.currentTarget.value = ""
-              }}
-            />
-          </Field>
-          {spotlightPhotos.length > 0 ? (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {spotlightPhotos.map((src, index) => (
-                <div key={`${index}-${src.slice(0, 24)}`} className="rounded-md border border-slate-200 p-2">
-                  <img src={src} alt="" className="h-28 w-full rounded bg-slate-100 object-contain" />
-                  <div className="mt-2 flex flex-wrap gap-2 text-xs">
-                    <button type="button" className="text-[#10243f] disabled:opacity-40" disabled={index === 0} onClick={() => {
-                      const next = [...spotlightPhotos]
-                      const [item] = next.splice(index, 1)
-                      next.splice(index - 1, 0, item)
-                      setSpotlightPhotos(next)
-                    }}>
-                      Omhoog
-                    </button>
-                    <button type="button" className="text-[#10243f] disabled:opacity-40" disabled={index === spotlightPhotos.length - 1} onClick={() => {
-                      const next = [...spotlightPhotos]
-                      const [item] = next.splice(index, 1)
-                      next.splice(index + 1, 0, item)
-                      setSpotlightPhotos(next)
-                    }}>
-                      Omlaag
-                    </button>
-                    <button type="button" className="text-red-700" onClick={() => setSpotlightPhotos(spotlightPhotos.filter((_, photoIndex) => photoIndex !== index))}>
-                      Verwijderen
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : null}
-          <Field label="Korte introductie">
-            <textarea
-              value={content.spotlight.intro}
-              onChange={(event) => patchSpotlight({ intro: event.target.value })}
-              className={areaClass}
-            />
-          </Field>
-          {content.spotlight.type === "crew" ? (
-            <Field label="Functie">
-              <input
-                value={content.spotlight.functie}
-                onChange={(event) => patchSpotlight({ functie: event.target.value })}
-                className={inputClass}
-              />
-            </Field>
-          ) : (
-            <Field label="Wat maakt dit schip bijzonder?">
-              <textarea
-                value={content.spotlight.special}
-                onChange={(event) => patchSpotlight({ special: event.target.value })}
-                className={areaClass}
-              />
-            </Field>
-          )}
-          <Field label="Leuk weetje">
-            <textarea
-              value={content.spotlight.fact}
-              onChange={(event) => patchSpotlight({ fact: event.target.value })}
-              className={areaClass}
-            />
-          </Field>
-          <Field label="Quote, optioneel">
-            <textarea
-              value={content.spotlight.quote}
-              onChange={(event) => patchSpotlight({ quote: event.target.value })}
-              className={areaClass}
-            />
-          </Field>
-        </div>
+      <Section kicker="Hoofdartikel" title="Schip in de spotlight" hint="Niet ingevulde velden komen niet in de krant. Foto's komen onder elkaar naast de tekst.">
+        <SpotlightEditor
+          mode="ship"
+          value={content.spotlight}
+          onChange={patchSpotlight}
+          shipOptions={shipOptions}
+          crewOptions={crewOptions}
+          onPickImage={onPickImage}
+        />
+      </Section>
+
+      <Section kicker="Hoofdartikel" title="Collega in de spotlight" hint="Leeg laten als er deze maand geen collega in de spotlight staat. Niet ingevulde velden komen niet in de krant.">
+        <SpotlightEditor
+          mode="crew"
+          value={content.crewSpotlight || emptySpotlight("crew")}
+          onChange={patchCrewSpotlight}
+          shipOptions={shipOptions}
+          crewOptions={crewOptions}
+          onPickImage={onPickImage}
+        />
       </Section>
 
       <Section kicker="Operatie" title="Operationeel deze maand" hint="Een categorie zonder items verschijnt niet in de krant.">
@@ -790,6 +854,7 @@ export function NewsletterForm({ content, setContent, crew, ships, incidents, ev
             )
           })}
         </div>
+        <OptionalPhoto label="Foto bij operationeel, optioneel" value={rubricPhoto("ops")} onChange={(value) => setRubricPhoto("ops", value)} onPick={onPickImage} />
       </Section>
 
       <Section kicker="Veiligheid" title="Veiligheidsmoment" hint="Alleen zichtbaar in de krant als je iets invult.">
@@ -842,6 +907,7 @@ export function NewsletterForm({ content, setContent, crew, ships, incidents, ev
         hint="Alleen zichtbaar in de krant als je iets invult. Koppel het laatste incident als de les daarover gaat."
       >
         <LessonFields content={content} patch={patch} ships={ships} incidents={incidents} />
+        <OptionalPhoto value={rubricPhoto("lesson")} onChange={(value) => setRubricPhoto("lesson", value)} onPick={onPickImage} />
       </Section>
 
       <Section kicker="Beelden" title="Foto's vanaf de schepen" hint="De bovenste foto wordt Foto van de maand. Maximaal 8.">
@@ -937,6 +1003,7 @@ export function NewsletterForm({ content, setContent, crew, ships, incidents, ev
           anniversaryKey="workshopAnniversaries"
           onNews={(value) => patch({ workshopNews: value })}
         />
+        <OptionalPhoto value={rubricPhoto("workshop")} onChange={(value) => setRubricPhoto("workshop", value)} onPick={onPickImage} />
       </Section>
 
       <Section
@@ -960,6 +1027,7 @@ export function NewsletterForm({ content, setContent, crew, ships, incidents, ev
           anniversaryKey="bftAnniversaries"
           onNews={(value) => patch({ bftNews: value })}
         />
+        <OptionalPhoto value={rubricPhoto("bft")} onChange={(value) => setRubricPhoto("bft", value)} onPick={onPickImage} />
       </Section>
 
       <Section kicker="Vooruitblik" title="Wat komt eraan?">
@@ -1022,6 +1090,7 @@ export function NewsletterForm({ content, setContent, crew, ships, incidents, ev
           <button type="button" className="text-sm font-medium text-[#10243f]" onClick={addAgenda}>
             + Agendapunt
           </button>
+          <OptionalPhoto value={rubricPhoto("agenda")} onChange={(value) => setRubricPhoto("agenda", value)} onPick={onPickImage} />
         </div>
       </Section>
 
@@ -1042,6 +1111,7 @@ export function NewsletterForm({ content, setContent, crew, ships, incidents, ev
               className={areaClass}
             />
           </Field>
+          <OptionalPhoto value={rubricPhoto("office")} onChange={(value) => setRubricPhoto("office", value)} onPick={onPickImage} />
         </div>
       </Section>
       {imageError ? <p className="text-sm text-red-700">{imageError}</p> : null}
