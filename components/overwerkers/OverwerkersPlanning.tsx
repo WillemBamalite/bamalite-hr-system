@@ -10,6 +10,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { positionLabel } from "@/utils/position-label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -703,7 +704,7 @@ export function OverwerkersPlanning({
             <div className="min-w-0 flex-1">
               <p className="font-semibold text-sm text-gray-900 leading-tight">{name}</p>
               {member.position && (
-                <p className="text-xs text-gray-600">{member.position}</p>
+                <p className="text-xs text-gray-600">{positionLabel(member)}</p>
               )}
               {homeShip && (
                 <p className="text-[11px] text-gray-500">Vast: {homeShip}</p>
@@ -1076,7 +1077,7 @@ export function OverwerkersPlanning({
                               </Badge>
                             )}
                           </div>
-                          <p className="text-sm text-gray-600">{member.position}</p>
+                          <p className="text-sm text-gray-600">{positionLabel(member)}</p>
                           {homeShip && (
                             <p className="text-xs text-gray-500">Vast schip: {homeShip}</p>
                           )}

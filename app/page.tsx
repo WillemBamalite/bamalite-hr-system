@@ -30,6 +30,7 @@ import { format, isToday, isPast, startOfDay } from "date-fns"
 import Link from "next/link"
 import { calculateCurrentStatus } from "@/utils/regime-calculator"
 import { getStaffingRole, isPresentOnShipForStaffing, staffingMemberPositionLabel } from "@/utils/staffing-presence"
+import { positionLabel } from "@/utils/position-label"
 import { isTaskOfficeUser } from "@/utils/task-permissions"
 import { isActiveForCelebrations, isExcludedFromAssignmentPool } from "@/utils/crew-filters"
 import { getNationalityFlag } from "@/utils/nationality-display"
@@ -790,7 +791,7 @@ function DashboardContent() {
                         <div className="mt-3 space-y-1 text-sm text-gray-700">
                           <div><span className="text-gray-500">Nationaliteit:</span> {getNationalityFlag(member.nationality)}</div>
                           <div><span className="text-gray-500">Leeftijd:</span> {age !== null ? `${age} jaar` : "Onbekend"}</div>
-                          <div><span className="text-gray-500">Functie:</span> {member.position || "Onbekend"}</div>
+                          <div><span className="text-gray-500">Functie:</span> {positionLabel(member) || "Onbekend"}</div>
                           <div
                             className="flex items-center gap-2"
                             onClick={(e) => e.stopPropagation()}

@@ -2,6 +2,7 @@
 
 
 import { getNationalityFlag } from "@/utils/nationality-display"
+import { positionLabel } from "@/utils/position-label"
 import { useState, useEffect } from "react"
 import { useSupabaseData } from "@/hooks/use-supabase-data"
 import { useLanguage } from "@/contexts/LanguageContext"
@@ -169,7 +170,7 @@ export default function MedischeKeuringenPage() {
           <div className="text-xs text-gray-600 space-y-0.5">
             <div className="flex items-center gap-1.5">
               <span className="font-medium">Functie:</span>
-              <span>{member.position}</span>
+              <span>{positionLabel(member)}</span>
             </div>
             {member.company && (
               <div className="flex items-center gap-1.5">

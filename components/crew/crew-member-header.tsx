@@ -17,6 +17,7 @@ import {
   openCrewProfilePdfForPrint,
   type CrewProfilePrintLang,
 } from "@/utils/crew-profile-print"
+import { positionLabel } from "@/utils/position-label"
 
 interface Props {
   crewMemberId: string
@@ -167,7 +168,7 @@ export function CrewMemberHeader({ crewMemberId }: Props) {
                 </div>
                 <div className="flex items-center space-x-4 mt-1">
                   {!isAflosser && (
-                    <span className="text-gray-600">{crewMember.position}</span>
+                    <span className="text-gray-600">{positionLabel(crewMember)}</span>
                   )}
                   <Badge variant="outline">{crewMember.nationality}</Badge>
                   {!isAflosser && (

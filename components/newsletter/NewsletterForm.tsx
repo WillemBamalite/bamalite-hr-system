@@ -3,6 +3,7 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react"
 import { figuresMonthLabel, type NewsletterEvents, type NewsletterPerson } from "@/utils/newsletter-events"
 import { compressImageFile } from "@/utils/compress-image"
+import { positionLabel } from "@/utils/position-label"
 import {
   CHART_MONTHS,
   OPS_CATEGORIES,
@@ -476,7 +477,7 @@ export function NewsletterForm({ content, setContent, crew, ships, incidents, ev
     .map((member) => ({
       id: String(member.id),
       name: `${member.first_name || ""} ${member.last_name || ""}`.trim(),
-      position: String(member.position || ""),
+      position: positionLabel(member),
     }))
     .filter((member) => member.name)
     .sort((a, b) => a.name.localeCompare(b.name, "nl"))

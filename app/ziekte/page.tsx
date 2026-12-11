@@ -2,6 +2,7 @@
 
 
 import { getNationalityFlag } from "@/utils/nationality-display"
+import { positionLabel } from "@/utils/position-label"
 import Link from "next/link"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -655,7 +656,7 @@ export default function ZiektePage() {
                   </Link>
                   <span className="text-lg">{getNationalityFlag(record.crewMember.nationality)}</span>
                 </div>
-                <p className="text-sm text-gray-500">{record.crewMember.position}</p>
+                <p className="text-sm text-gray-500">{positionLabel(record.crewMember)}</p>
               </div>
             </div>
             <div className="flex items-center space-x-2">
@@ -932,7 +933,7 @@ export default function ZiektePage() {
                         </Link>
                         <span className="text-lg">{getNationalityFlag(record.crewMember.nationality)}</span>
                       </div>
-                      <p className="text-xs text-gray-500">{record.crewMember.position}</p>
+                      <p className="text-xs text-gray-500">{positionLabel(record.crewMember)}</p>
                     </div>
                   </div>
                   <div className="flex items-center space-x-2">

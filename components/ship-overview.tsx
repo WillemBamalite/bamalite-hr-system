@@ -22,6 +22,7 @@ import {
 } from "@/utils/overwerker-availability"
 import { format } from "date-fns"
 import { nl } from "date-fns/locale"
+import { positionLabel } from "@/utils/position-label"
 
 function formatCrewDate(dateString: string) {
   return format(parseLocalDate(dateString), "dd-MM-yyyy", { locale: nl })
@@ -80,6 +81,7 @@ function parseLocalDateTime(dateStr: string, timeStr: string): Date {
 const sortCrewByRank = (crew: any[]) => {
   const rankOrder = {
     'Kapitein': 1,
+    'Walkapitein': 1,
     '2e kapitein': 2,
     'Stuurman': 3,
     'Vol Matroos': 4,
@@ -845,7 +847,7 @@ export function ShipOverview() {
               )}
               {isPurePlaceholderDummy ? (
                 <span className="font-medium text-gray-500 italic text-sm">
-                  Ontbreekt: {member.position || 'Onbekende functie'}
+                  Ontbreekt: {positionLabel(member) || 'Onbekende functie'}
                   {member.nationality && ` (${member.nationality})`}
                 </span>
               ) : (
@@ -917,7 +919,7 @@ export function ShipOverview() {
             {/* Function - alleen tonen als geen dummy */}
             {!isDummy && (
               <div className="text-xs text-gray-600 mb-1">
-                {member.position}
+                {positionLabel(member)}
               </div>
             )}
             
@@ -2328,7 +2330,7 @@ export function ShipOverview() {
                   <SelectContent>
                     {dummySourceCandidates.map((member: any) => (
                       <SelectItem key={member.id} value={member.id}>
-                        {member.first_name} {member.last_name} - {member.position} ({member.status}
+                        {member.first_name} {member.last_name} - {positionLabel(member)} ({member.status}
                         {member.sub_status ? ` / ${member.sub_status}` : ""})
                       </SelectItem>
                     ))}

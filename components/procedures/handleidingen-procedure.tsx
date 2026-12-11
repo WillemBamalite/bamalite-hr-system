@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useSupabaseData } from "@/hooks/use-supabase-data"
+import { positionLabel } from "@/utils/position-label"
 import { isRealCrewMember, parseCrewDate } from "@/utils/crew-filters"
 import { normalizeCrewAddress } from "@/utils/luxembourg-a1-readiness"
 import { getCompanyCcssMatricule } from "@/utils/luxembourg-a1-config"
@@ -239,7 +240,7 @@ export function HandleidingenProcedure() {
         { label: "Adres", value: addressLine },
         { label: "Firma", value: company },
         { label: "Matricule werkgever", value: employerMatricule },
-        { label: "Functie", value: String(selected.position || "") },
+        { label: "Functie", value: positionLabel(selected) },
         { label: "In dienst vanaf", value: formatDate(selected.in_dienst_vanaf) },
         { label: "Einde proeftijd", value: formatDate(selected.proeftijd_datum) },
         { label: "Schip", value: ship?.name || "" },
@@ -257,7 +258,7 @@ export function HandleidingenProcedure() {
         matricule: String(selected.matricule || ""),
         company,
         employerMatricule,
-        position: String(selected.position || ""),
+        position: positionLabel(selected),
         inDienst: formatDate(selected.in_dienst_vanaf),
         ship: ship?.name || "",
       })

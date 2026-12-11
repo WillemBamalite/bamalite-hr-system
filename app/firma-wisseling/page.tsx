@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Building2, UserPlus, AlertCircle, Printer, ArrowLeftRight, FileText } from "lucide-react"
 import { useSupabaseData } from "@/hooks/use-supabase-data"
+import { positionLabel } from "@/utils/position-label"
 import { DashboardButton } from "@/components/ui/dashboard-button"
 import { CrewMemberPrint } from "@/components/crew/crew-member-print"
 import { useAuth } from "@/contexts/AuthContext"
@@ -639,7 +640,7 @@ export default function FirmaWisselingPage() {
                                           />
                                         )}
                                       </div>
-                                      <p className="text-sm text-gray-600 truncate">{member.position}</p>
+                                      <p className="text-sm text-gray-600 truncate">{positionLabel(member)}</p>
                                       {member.ship_id && (
                                         <p className="text-xs text-gray-500 truncate">
                                           {ship?.name || member.ship_id}
@@ -679,7 +680,7 @@ export default function FirmaWisselingPage() {
                     <span className="font-medium">
                       {index + 1}. {member.last_name} {member.first_name}
                     </span>
-                    <span className="text-gray-500">{member.position}</span>
+                    <span className="text-gray-500">{positionLabel(member)}</span>
                   </li>
                 ))}
               </ol>
@@ -845,7 +846,7 @@ export default function FirmaWisselingPage() {
                                     <div className="font-medium text-gray-900">
                                       {row.lastName} {row.firstName}
                                     </div>
-                                    <div className="text-xs text-gray-500">{row.position}</div>
+                                    <div className="text-xs text-gray-500">{positionLabel(row)}</div>
                                     {row.sinceDate && (
                                       <div className="text-xs text-gray-400">
                                         {uiText.sinceLabel}:{" "}
@@ -945,7 +946,7 @@ export default function FirmaWisselingPage() {
                               <div className="doorbelasting-print-name">
                                 {row.lastName} {row.firstName}
                               </div>
-                              <div className="doorbelasting-print-meta">{row.position}</div>
+                              <div className="doorbelasting-print-meta">{positionLabel(row)}</div>
                               {row.sinceDate && (
                                 <div className="doorbelasting-print-meta">
                                   {uiText.sinceLabel}:{" "}

@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { BackButton } from "@/components/ui/back-button";
 import { calculateCurrentStatus } from "@/utils/regime-calculator";
+import { positionLabel } from "@/utils/position-label";
 import { 
   Ship, 
   Users, 
@@ -55,6 +56,7 @@ export default function PrintPage() {
     const rankOrder = {
       'Kapitein': 1,
       'kapitein': 1,
+      'Walkapitein': 1,
       '2e kapitein': 2,
       '2e Kapitein': 2,
       'Stuurman': 3,
@@ -248,7 +250,7 @@ export default function PrintPage() {
               <div class="crew-card">
                 <div class="crew-name">${member.first_name} ${member.last_name} ${getNationalityFlag(member.nationality)}</div>
                 <div class="crew-details">
-                  <div><strong>Functie:</strong> ${member.position}</div>
+                  <div><strong>Functie:</strong> ${positionLabel(member)}</div>
                   ${member.diplomas && member.diplomas.length > 0 ? `<div><strong>Diploma's:</strong> ${member.diplomas.join(', ')}</div>` : ''}
                   ${member.position !== "Aflosser" ? `<div><strong>Regime:</strong> ${member.regime || 'Geen'}</div>` : ''}
                   ${rotationInfo && member.position !== "Aflosser" ? `
@@ -327,7 +329,7 @@ export default function PrintPage() {
               <div class="crew-card">
                 <div class="crew-name">${member.first_name} ${member.last_name} ${getNationalityFlag(member.nationality)}</div>
                 <div class="crew-details">
-                  <div><strong>Functie:</strong> ${member.position}</div>
+                  <div><strong>Functie:</strong> ${positionLabel(member)}</div>
                   ${member.diplomas && member.diplomas.length > 0 ? `<div><strong>Diploma's:</strong> ${member.diplomas.join(', ')}</div>` : ''}
                   ${member.position !== "Aflosser" ? `<div><strong>Regime:</strong> ${member.regime || 'Geen'}</div>` : ''}
                   ${rotationInfo && member.position !== "Aflosser" ? `
@@ -377,7 +379,7 @@ export default function PrintPage() {
               <div class="crew-card">
                 <div class="crew-name">${member.first_name} ${member.last_name} ${getNationalityFlag(member.nationality)}</div>
                 <div class="crew-details">
-                  <div><strong>Functie:</strong> ${member.position}</div>
+                  <div><strong>Functie:</strong> ${positionLabel(member)}</div>
                   ${sickInfo ? `
                     <div><strong>Ziekinformatie:</strong></div>
                     <div>Ziek vanaf: ${format(new Date(sickInfo.start_date), 'dd-MM-yyyy')}</div>
@@ -513,7 +515,7 @@ export default function PrintPage() {
                 <div style="font-weight: bold; font-size: 15px; margin-bottom: 2px;">
                   ${member.first_name} ${member.last_name} ${getNationalityFlag(member.nationality)}
                 </div>
-                <div style="font-size: 12px; color: #666; margin-bottom: 8px;">${member.position || 'Geen functie'}</div>
+                <div style="font-size: 12px; color: #666; margin-bottom: 8px;">${positionLabel(member) || 'Geen functie'}</div>
                 <div style="font-size: 11px; color: #666;">
                   ${member.regime ? `<div><strong>Regime:</strong> ${member.regime}</div>` : ''}
                   ${member.phone ? `<div><strong>Telefoon:</strong> ${member.phone}</div>` : ''}
@@ -551,7 +553,7 @@ export default function PrintPage() {
                 <div style="font-weight: bold; font-size: 15px; margin-bottom: 2px;">
                   ${member.first_name} ${member.last_name} ${getNationalityFlag(member.nationality)}
                 </div>
-                <div style="font-size: 12px; color: #666; margin-bottom: 8px;">${member.position || 'Geen functie'}</div>
+                <div style="font-size: 12px; color: #666; margin-bottom: 8px;">${positionLabel(member) || 'Geen functie'}</div>
                 ${assignedShip ? `
                   <div style="background: #dcfce7; padding: 6px; border-radius: 4px; border: 1px solid #86efac; margin-bottom: 8px; font-size: 11px;">
                     <strong style="color: #166534;">🚢 Schip:</strong> <span style="color: #15803d;">${assignedShip.name}</span>
@@ -611,7 +613,7 @@ export default function PrintPage() {
                 <div style="font-weight: bold; font-size: 15px; margin-bottom: 2px;">
                   ${member.first_name} ${member.last_name} ${getNationalityFlag(member.nationality)}
                 </div>
-                <div style="font-size: 12px; color: #666; margin-bottom: 8px;">${member.position || 'Geen functie'}</div>
+                <div style="font-size: 12px; color: #666; margin-bottom: 8px;">${positionLabel(member) || 'Geen functie'}</div>
                 <div style="background: #dbeafe; padding: 8px; border-radius: 4px; border: 1px solid #93c5fd;">
                   <div style="font-size: 11px; font-weight: bold; color: #1e40af; margin-bottom: 5px;">Checklist compleet</div>
                   <div style="font-size: 11px; display: flex; justify-content: space-between; margin-bottom: 3px;">
@@ -760,7 +762,7 @@ export default function PrintPage() {
                   <div style="font-weight: bold; font-size: 15px; margin-bottom: 2px;">
                     ${record.crewMember.first_name} ${record.crewMember.last_name} ${getNationalityFlag(record.crewMember.nationality)}
                   </div>
-                  <div style="font-size: 12px; color: #666;">${record.crewMember.position}</div>
+                  <div style="font-size: 12px; color: #666;">${positionLabel(record.crewMember)}</div>
                 </div>
               </div>
               <div style="padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; ${getStatusColor(record.status)}">
@@ -830,7 +832,7 @@ export default function PrintPage() {
           <div class="list-item">
             <div class="list-item-header">${student.first_name} ${student.last_name}</div>
             <div class="list-item-details">
-              <div><strong>Functie:</strong> ${student.position}</div>
+              <div><strong>Functie:</strong> ${positionLabel(student)}</div>
               <div><strong>Opleidingstype:</strong> ${student.education_type || 'Niet ingevuld'}</div>
               <div><strong>Start opleiding:</strong> ${student.education_start_date ? format(new Date(student.education_start_date), 'dd-MM-yyyy') : 'Niet ingevuld'}</div>
               <div><strong>Eind opleiding:</strong> ${student.education_end_date ? format(new Date(student.education_end_date), 'dd-MM-yyyy') : 'Niet ingevuld'}</div>

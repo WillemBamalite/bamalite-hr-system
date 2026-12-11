@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { PrinterIcon as Print, Download, ArrowLeft } from "lucide-react"
 import { useSupabaseData } from "@/hooks/use-supabase-data"
 import { useRouter } from "next/navigation"
+import { positionLabel } from "@/utils/position-label"
 
 export function CrewPrintOverview() {
   const router = useRouter()
@@ -23,7 +24,7 @@ export function CrewPrintOverview() {
     id: c.id,
     firstName: c.first_name,
     lastName: c.last_name,
-    position: c.position,
+    position: positionLabel(c),
     nationality: c.nationality,
     regime: c.regime,
     status: c.status,

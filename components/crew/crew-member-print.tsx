@@ -11,6 +11,7 @@ import { useAuth } from "@/contexts/AuthContext"
 import { supabase } from "@/lib/supabase"
 import { useEffect, useMemo, useState } from "react"
 import { resolveClothingAllowanceAmount } from "@/utils/clothing-allowance"
+import { positionLabel } from "@/utils/position-label"
 
 interface Props {
   crewMemberId: string
@@ -505,7 +506,7 @@ export function CrewMemberPrint({ crewMemberId, language, variant = 'single' }: 
                       </p>
                     )}
                   <p className="crew-print-subtitle">
-                    {getNationalityFlag(crewMember.nationality)} • {crewMember.position}
+                    {getNationalityFlag(crewMember.nationality)} • {positionLabel(crewMember)}
                   </p>
                 </div>
                 <div className="crew-print-header-meta">
@@ -575,7 +576,7 @@ export function CrewMemberPrint({ crewMemberId, language, variant = 'single' }: 
                 <div className="crew-print-rows">
                   <div className="crew-print-row">
                     <span className="crew-print-label">{translations.function}</span>
-                    <span className="crew-print-value">{crewMember.position}</span>
+                    <span className="crew-print-value">{positionLabel(crewMember)}</span>
                   </div>
                   <div className="crew-print-row">
                     <span className="crew-print-label">{translations.regime}</span>
@@ -664,7 +665,7 @@ export function CrewMemberPrint({ crewMemberId, language, variant = 'single' }: 
                   <div className="flex items-center gap-2 text-base text-gray-700">
                     <span>{getNationalityFlag(crewMember.nationality)}</span>
                     <span>•</span>
-                    <span>{crewMember.position}</span>
+                    <span>{positionLabel(crewMember)}</span>
                   </div>
                 </div>
                 <div className="text-right">
@@ -743,7 +744,7 @@ export function CrewMemberPrint({ crewMemberId, language, variant = 'single' }: 
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between">
                     <span className="text-gray-600 font-medium">{translations.function}</span>
-                    <span>{crewMember.position}</span>
+                    <span>{positionLabel(crewMember)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-600 font-medium">{translations.regime}</span>

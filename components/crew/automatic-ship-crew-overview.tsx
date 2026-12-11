@@ -12,6 +12,7 @@ import { getCombinedShipDatabase } from "@/utils/ship-utils"
 import { calculateRegimeStatus, calculateCurrentStatus } from "@/utils/regime-calculator"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { positionLabel } from "@/utils/position-label"
 
 export function AutomaticShipCrewOverview() {
   const router = useRouter()
@@ -141,7 +142,7 @@ export function AutomaticShipCrewOverview() {
                         </div>
 
                         <div className="flex items-center space-x-4 text-sm text-gray-600">
-                          <span className="font-medium">{member.position}</span>
+                          <span className="font-medium">{positionLabel(member)}</span>
                           {member.status !== "ziek" && (
                             <Badge className={getRegimeColor(member.regime)}>{member.regime} weken</Badge>
                           )}

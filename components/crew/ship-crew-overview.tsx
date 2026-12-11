@@ -12,6 +12,7 @@ import { crewDatabase, shipDatabase } from "@/data/crew-database"
 import { getActiveCrewForShip, getAvailableCrew } from "@/utils/crew-filter"
 import { calculateCurrentStatus } from "@/utils/regime-calculator"
 import { useRouter } from "next/navigation"
+import { positionLabel } from "@/utils/position-label"
 
 export function ShipCrewOverview() {
   const router = useRouter()
@@ -125,7 +126,7 @@ export function ShipCrewOverview() {
                             <span className="text-sm">{getNationalityFlag(crew.nationality)}</span>
                           </div>
                           <div className="flex items-center space-x-2 text-xs text-gray-600">
-                            <span>{crew.position}</span>
+                            <span>{positionLabel(crew)}</span>
                             <span>•</span>
                             <span>{crew.regime}</span>
                           </div>
@@ -197,7 +198,7 @@ export function ShipCrewOverview() {
                         <span>{getNationalityFlag(crew.nationality)}</span>
                       </div>
                       <div className="flex items-center space-x-2 text-sm text-gray-600">
-                        <span>{crew.position}</span>
+                        <span>{positionLabel(crew)}</span>
                         <span>•</span>
                         <span>{crew.regime}</span>
                       </div>

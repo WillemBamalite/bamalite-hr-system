@@ -2,6 +2,7 @@ import { PDFDocument, StandardFonts, rgb } from "pdf-lib"
 import { format } from "date-fns"
 import { nl, de } from "date-fns/locale"
 import { resolveClothingAllowanceAmount } from "@/utils/clothing-allowance"
+import { positionLabel } from "@/utils/position-label"
 
 const A4_W = 595.28
 const A4_H = 841.89
@@ -233,7 +234,7 @@ export async function generateCrewProfilePdf(input: CrewProfilePdfInput): Promis
   const fullName = `${crewMember?.first_name || ""} ${crewMember?.last_name || ""}`.trim() || "-"
   const matricule = String(crewMember?.matricule || "").trim()
   const nationality = String(crewMember?.nationality || "").trim() || t.notFilled
-  const position = String(crewMember?.position || "").trim() || t.notFilled
+  const position = positionLabel(crewMember) || t.notFilled
   const addressParts = [
     crewMember?.address?.street,
     crewMember?.address?.postalCode && crewMember?.address?.city

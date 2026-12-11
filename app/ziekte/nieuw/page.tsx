@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { UserX, ArrowLeft, Search, Paperclip } from "lucide-react"
+import { positionLabel } from "@/utils/position-label"
 import { useState } from "react"
 import { MobileHeaderNav } from "@/components/ui/mobile-header-nav"
 import Link from "next/link"
@@ -53,7 +54,7 @@ export default function NieuwZiektePage() {
   const filteredCrewMembers = crewMembers.filter((member: any) => {
     const fullName = `${member.first_name} ${member.last_name}`.toLowerCase()
     const searchLower = searchQuery.toLowerCase()
-    return fullName.includes(searchLower) || member.position.toLowerCase().includes(searchLower)
+    return fullName.includes(searchLower) || member.position.toLowerCase().includes(searchLower) || positionLabel(member).toLowerCase().includes(searchLower)
   })
 
   const handleCrewMemberSelect = (member: any) => {
@@ -346,7 +347,7 @@ export default function NieuwZiektePage() {
                           className="w-full text-left px-4 py-2 hover:bg-gray-100 border-b border-gray-100 last:border-b-0"
                         >
                           <div className="font-medium">{member.first_name} {member.last_name}</div>
-                          <div className="text-sm text-gray-500">{member.position}</div>
+                          <div className="text-sm text-gray-500">{positionLabel(member)}</div>
                         </button>
                       ))
                     ) : (

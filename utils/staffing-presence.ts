@@ -1,4 +1,5 @@
 import { isAflosserCrewMember } from "@/utils/overwerker-availability"
+import { positionLabel } from "@/utils/position-label"
 
 export type StaffingRole =
   | "schipper"
@@ -52,7 +53,7 @@ function toLocalYmd(date: Date): string {
 function normalizeRole(position: string): StaffingRole | null {
   const p = String(position || "").trim().toLowerCase()
   if (!p) return null
-  if (p === "schipper" || p === "kapitein") return "schipper"
+  if (p === "schipper" || p === "kapitein" || p === "walkapitein") return "schipper"
   if (p === "2e kapitein" || p === "2e-kapitein" || p === "2e_kapitein") return "tweede_kapitein"
   if (p === "stuurman") return "stuurman"
   if (p === "vol matroos" || p === "volmatroos") return "volmatroos"
@@ -124,7 +125,7 @@ export function staffingMemberPositionLabel(member: any): string {
     const role = getStaffingRole(member)
     return role ? `Aflosser (${ROLE_LABEL[role]})` : "Aflosser"
   }
-  return member?.position || "Onbekend"
+  return positionLabel(member) || "Onbekend"
 }
 
 function tripStart(trip: StaffingTrip): string | null {

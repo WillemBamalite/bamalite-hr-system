@@ -1,6 +1,7 @@
 "use client";
 
 import { getNationalityFlag } from "@/utils/nationality-display";
+import { positionLabel } from "@/utils/position-label";
 import { useState, useEffect, useRef } from "react";
 import { useSupabaseData } from "@/hooks/use-supabase-data";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -1138,7 +1139,7 @@ export default function NogInTeDelenPage() {
 
                         {/* Position */}
                         <div className="text-sm text-gray-600">
-                          <span className="font-medium">Functie:</span> {member.position}
+                          <span className="font-medium">Functie:</span> {positionLabel(member)}
                         </div>
 
                         <div className="text-sm text-gray-600">
@@ -1331,7 +1332,7 @@ export default function NogInTeDelenPage() {
                       </button>
 
                       <div className="text-sm text-gray-600">
-                        <span className="font-medium">Functie:</span> {member.position}
+                        <span className="font-medium">Functie:</span> {positionLabel(member)}
                       </div>
 
                       {/* Checklist Status - klikbaar als incompleet, alleen status als compleet */}
@@ -1462,7 +1463,7 @@ export default function NogInTeDelenPage() {
               <CardContent className="space-y-3">
                 {/* Position */}
                 <div className="text-sm text-gray-600">
-                  <span className="font-medium">Functie:</span> {member.position}
+                  <span className="font-medium">Functie:</span> {positionLabel(member)}
                 </div>
 
                 {/* Ship assignment */}
@@ -1584,7 +1585,7 @@ export default function NogInTeDelenPage() {
                     </CardHeader>
                     <CardContent className="space-y-3">
                       <div className="text-sm text-gray-600">
-                        <span className="font-medium">Functie:</span> {member.position}
+                        <span className="font-medium">Functie:</span> {positionLabel(member)}
                       </div>
                       {member.phone && (
                         <div className="text-sm text-gray-600">

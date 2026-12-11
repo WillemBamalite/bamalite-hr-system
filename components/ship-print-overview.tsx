@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Printer, Users, CheckCircle, Clock, UserX } from "lucide-react"
 import { useSupabaseData } from "@/hooks/use-supabase-data"
+import { positionLabel } from "@/utils/position-label"
 
 export function ShipPrintOverview() {
   // Gebruik Supabase data
@@ -21,7 +22,7 @@ export function ShipPrintOverview() {
       id: c.id,
       firstName: c.first_name,
       lastName: c.last_name,
-      position: c.position,
+      position: positionLabel(c),
       nationality: c.nationality,
       regime: c.regime,
       status: c.status,

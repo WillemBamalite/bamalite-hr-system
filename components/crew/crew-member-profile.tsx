@@ -18,6 +18,7 @@ import {
 } from "@/utils/ship-constants"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { useAuth } from "@/contexts/AuthContext"
+import { positionLabel } from "@/utils/position-label"
 import { shouldHideCrewNotesForViewer } from "@/utils/task-permissions"
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from "@/components/ui/select"
 import { format } from "date-fns"
@@ -1036,7 +1037,7 @@ export function CrewMemberProfile({ crewMemberId, onProfileUpdate, autoEdit = fa
 
             <div>
                 <label className="text-sm font-medium text-gray-700">{t('position')} *</label>
-                {renderField(t('position'), crewMember.position, "position", "select")}
+                {renderField(t('position'), positionLabel(crewMember), "position", "select")}
             </div>
 
             <div>
