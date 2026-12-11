@@ -21,6 +21,7 @@ import {
   type RubricPhotoKey,
   type SpotlightContent,
   type WorkshopEntry,
+  type OfficeNote,
   type LessonLearned,
 } from "@/utils/newsletter-content"
 
@@ -576,6 +577,21 @@ export function NewsletterForm({ content, setContent, crew, ships, incidents, ev
     patch({ [key]: (content[key] || []).filter((item) => item.id !== id) })
   }
 
+  const addNote = (key: "workshopNotes" | "bftNotes") => {
+    const item: OfficeNote = { id: newsletterUid("note"), title: "", text: "" }
+    patch({ [key]: [...(content[key] || []), item] })
+  }
+
+  const updateNote = (key: "workshopNotes" | "bftNotes", id: string, partial: Partial<OfficeNote>) => {
+    patch({
+      [key]: (content[key] || []).map((item) => (item.id === id ? { ...item, ...partial } : item)),
+    })
+  }
+
+  const removeNote = (key: "workshopNotes" | "bftNotes", id: string) => {
+    patch({ [key]: (content[key] || []).filter((item) => item.id !== id) })
+  }
+
   const hiddenPeople = new Set(content.hiddenPeople || [])
   const hidePerson = (id: string) => patch({ hiddenPeople: [...new Set([...(content.hiddenPeople || []), id])] })
   const showPerson = (id: string) => patch({ hiddenPeople: (content.hiddenPeople || []).filter((item) => item !== id) })
@@ -998,18 +1014,22 @@ export function NewsletterForm({ content, setContent, crew, ships, incidents, ev
         <ManualOfficeFields
           logoSrc="/am-bruinsma-logo.png.png"
           logoAlt="AM Bruinsma"
+          logoClass="mb-4 h-24 w-24 object-contain"
           birthdays={content.workshopBirthdays || []}
           joining={content.workshopJoining || []}
           anniversaries={content.workshopAnniversaries || []}
-          news={content.workshopNews || ""}
-          newsPlaceholder="Vrij nieuws vanuit de werkplaats."
+          notes={content.workshopNotes || []}
+          newsPlaceholder="Tekst van het bericht."
           onAdd={addManualList}
           onChange={updateManualList}
           onRemove={removeManualList}
           birthdayKey="workshopBirthdays"
           joiningKey="workshopJoining"
           anniversaryKey="workshopAnniversaries"
-          onNews={(value) => patch({ workshopNews: value })}
+          noteKey="workshopNotes"
+          onAddNote={addNote}
+          onChangeNote={updateNote}
+          onRemoveNote={removeNote}
         />
         <OptionalPhoto value={rubricPhoto("workshop")} onChange={(value) => setRubricPhoto("workshop", value)} onPick={onPickImage} />
       </Section>
@@ -1025,15 +1045,18 @@ export function NewsletterForm({ content, setContent, crew, ships, incidents, ev
           birthdays={content.bftBirthdays || []}
           joining={content.bftJoining || []}
           anniversaries={content.bftAnniversaries || []}
-          news={content.bftNews || ""}
-          newsPlaceholder="Vrij nieuws vanuit BFT."
+          notes={content.bftNotes || []}
+          newsPlaceholder="Tekst van het bericht."
           onAdd={addManualList}
           onChange={updateManualList}
           onRemove={removeManualList}
           birthdayKey="bftBirthdays"
           joiningKey="bftJoining"
           anniversaryKey="bftAnniversaries"
-          onNews={(value) => patch({ bftNews: value })}
+          noteKey="bftNotes"
+          onAddNote={addNote}
+          onChangeNote={updateNote}
+          onRemoveNote={removeNote}
         />
         <OptionalPhoto value={rubricPhoto("bft")} onChange={(value) => setRubricPhoto("bft", value)} onPick={onPickImage} />
       </Section>
@@ -1135,40 +1158,50 @@ type ManualListKey =
   | "bftJoining"
   | "bftAnniversaries"
 
+type NoteKey = "workshopNotes" | "bftNotes"
+
 function ManualOfficeFields({
   logoSrc,
   logoAlt,
   birthdays,
   joining,
   anniversaries,
-  news,
+  notes,
   newsPlaceholder,
   birthdayKey,
   joiningKey,
   anniversaryKey,
+  noteKey,
   onAdd,
   onChange,
   onRemove,
-  onNews,
+  onAddNote,
+  onChangeNote,
+  onRemoveNote,
+  logoClass = "mb-4 h-14 w-auto object-contain",
 }: {
   logoSrc: string
   logoAlt: string
   birthdays: WorkshopEntry[]
   joining: WorkshopEntry[]
   anniversaries: WorkshopEntry[]
-  news: string
+  notes: OfficeNote[]
   newsPlaceholder: string
   birthdayKey: ManualListKey
   joiningKey: ManualListKey
   anniversaryKey: ManualListKey
+  noteKey: NoteKey
   onAdd: (key: ManualListKey) => void
   onChange: (key: ManualListKey, id: string, partial: Partial<WorkshopEntry>) => void
   onRemove: (key: ManualListKey, id: string) => void
-  onNews: (value: string) => void
+  onAddNote: (key: NoteKey) => void
+  onChangeNote: (key: NoteKey, id: string, partial: Partial<OfficeNote>) => void
+  onRemoveNote: (key: NoteKey, id: string) => void
+  logoClass?: string
 }) {
   return (
     <>
-      <img src={logoSrc} alt={logoAlt} className="mb-4 h-14 w-auto object-contain" />
+      <img src={logoSrc} alt={logoAlt} className={logoClass} />
       <div className="space-y-4">
         <WorkshopList
           title="Verjaardagen"
@@ -1209,14 +1242,41 @@ function ManualOfficeFields({
             { key: "date", label: "Datum", type: "date" },
           ]}
         />
-        <Field label="Nieuwtjes">
-          <textarea
-            value={news}
-            onChange={(event) => onNews(event.target.value)}
-            placeholder={newsPlaceholder}
-            className={areaClass}
-          />
-        </Field>
+        <div className="rounded-md border border-slate-200 p-3">
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <div className="font-medium text-[#10243f]">Berichten</div>
+            <button type="button" className="text-sm font-medium text-[#10243f]" onClick={() => onAddNote(noteKey)}>
+              + Bericht
+            </button>
+          </div>
+          {notes.length === 0 ? <p className="text-sm text-slate-500">Nog geen bericht. Een leeg bericht komt niet in de krant.</p> : null}
+          <div className="space-y-3">
+            {notes.map((note, index) => (
+              <div key={note.id} className="space-y-2 rounded-md bg-slate-50 p-3">
+                <Field label={`Koptekst ${notes.length > 1 ? index + 1 : ""}`.trim()}>
+                  <input
+                    type="text"
+                    value={note.title}
+                    placeholder="Bijvoorbeeld: Nieuwe werkplaats"
+                    onChange={(event) => onChangeNote(noteKey, note.id, { title: event.target.value })}
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="Tekst">
+                  <textarea
+                    value={note.text}
+                    onChange={(event) => onChangeNote(noteKey, note.id, { text: event.target.value })}
+                    placeholder={newsPlaceholder}
+                    className={areaClass}
+                  />
+                </Field>
+                <button type="button" className="text-sm text-red-700" onClick={() => onRemoveNote(noteKey, note.id)}>
+                  Bericht verwijderen
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     </>
   )

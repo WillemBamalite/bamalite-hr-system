@@ -141,6 +141,12 @@ export type WorkshopEntry = {
   years: string
 }
 
+export type OfficeNote = {
+  id: string
+  title: string
+  text: string
+}
+
 export const RUBRIC_PHOTO_KEYS = [
   "intro",
   "figures",
@@ -189,11 +195,11 @@ export type NewsletterContent = {
   safety: SafetyMoment
   lesson: LessonLearned
   photos: FleetPhoto[]
-  workshopNews: string
+  workshopNotes: OfficeNote[]
   workshopBirthdays: WorkshopEntry[]
   workshopJoining: WorkshopEntry[]
   workshopAnniversaries: WorkshopEntry[]
-  bftNews: string
+  bftNotes: OfficeNote[]
   bftBirthdays: WorkshopEntry[]
   bftJoining: WorkshopEntry[]
   bftAnniversaries: WorkshopEntry[]
@@ -255,11 +261,11 @@ export function emptyContent(editionId: string): NewsletterContent {
     safety: { title: "", text: "", photoDataUrl: "" },
     lesson: { title: "", text: "", incidentId: "", incidentLabel: "" },
     photos: [],
-    workshopNews: "",
+    workshopNotes: [],
     workshopBirthdays: [],
     workshopJoining: [],
     workshopAnniversaries: [],
-    bftNews: "",
+    bftNotes: [],
     bftBirthdays: [],
     bftJoining: [],
     bftAnniversaries: [],
@@ -437,6 +443,27 @@ function normalizeWorkshop(raw: unknown): WorkshopEntry[] {
     .filter((item): item is WorkshopEntry => Boolean(item))
 }
 
+function normalizeOfficeNotes(raw: unknown, legacyText: string, legacyId: string): OfficeNote[] {
+  if (Array.isArray(raw)) {
+    return raw
+      .map((item) => {
+        const row = item && typeof item === "object" ? (item as Record<string, unknown>) : {}
+        const title = asText(row.title).trim()
+        const text = asText(row.text).trim()
+        if (!title && !text) return null
+        return {
+          id: asText(row.id) || newsletterUid("note"),
+          title,
+          text,
+        }
+      })
+      .filter((item): item is OfficeNote => Boolean(item))
+  }
+  const text = legacyText.trim()
+  if (!text) return []
+  return [{ id: legacyId, title: "", text }]
+}
+
 function normalizeHiddenPeople(raw: unknown) {
   if (!Array.isArray(raw)) return []
   return [...new Set(raw.map((item) => asText(item).trim()).filter(Boolean))]
@@ -472,7 +499,7 @@ export function normalizeContent(raw: unknown, editionId: string): NewsletterCon
     .filter((item) => item.category === "vetting" && item.note.trim())
     .map((item) => item.note.trim())
     .join("\n\n")
-  const bftNews = asText(row.bftNews) || carriedBftNews
+  const legacyBft = asText(row.bftNews) || carriedBftNews
   return {
     editionId,
     intro: asText(row.intro),
@@ -494,11 +521,11 @@ export function normalizeContent(raw: unknown, editionId: string): NewsletterCon
       incidentLabel: asText(lesson.incidentLabel),
     },
     photos: normalizePhotos(row.photos),
-    workshopNews: asText(row.workshopNews),
+    workshopNotes: normalizeOfficeNotes(row.workshopNotes, asText(row.workshopNews), "workshop-legacy"),
     workshopBirthdays: normalizeWorkshop(row.workshopBirthdays),
     workshopJoining: normalizeWorkshop(row.workshopJoining),
     workshopAnniversaries: normalizeWorkshop(row.workshopAnniversaries),
-    bftNews,
+    bftNotes: normalizeOfficeNotes(row.bftNotes, legacyBft, "bft-legacy"),
     bftBirthdays: normalizeWorkshop(row.bftBirthdays),
     bftJoining: normalizeWorkshop(row.bftJoining),
     bftAnniversaries: normalizeWorkshop(row.bftAnniversaries),

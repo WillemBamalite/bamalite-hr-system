@@ -14,6 +14,7 @@ import {
   type RubricPhotoKey,
   type SpotlightContent,
   type WorkshopEntry,
+  type OfficeNote,
 } from "@/utils/newsletter-content"
 
 type Props = {
@@ -196,6 +197,10 @@ function workshopDayMonth(value: string) {
   return format(parsed, "dd-MM")
 }
 
+function filledNotes(items: OfficeNote[] | undefined) {
+  return (items || []).filter((item) => item.title.trim() || item.text.trim())
+}
+
 function filledWorkshop(items: WorkshopEntry[] | undefined) {
   return (items || []).filter((item) => item.name.trim())
 }
@@ -228,8 +233,9 @@ function ManualOfficePaper({
   joining,
   birthdays,
   anniversaries,
-  news,
+  notes,
   photo = "",
+  logoClass = "",
 }: {
   rubric: string
   meta: string
@@ -238,8 +244,9 @@ function ManualOfficePaper({
   joining: WorkshopEntry[]
   birthdays: WorkshopEntry[]
   anniversaries: WorkshopEntry[]
-  news: string
+  notes: OfficeNote[]
   photo?: string
+  logoClass?: string
 }) {
   return (
     <PhotoAside photo={photo.trim()} alt={rubric} className="np-block">
@@ -248,7 +255,7 @@ function ManualOfficePaper({
           <div className="np-rubric">{rubric}</div>
           <div className="np-meta">{meta}</div>
         </div>
-        <img src={logoSrc} alt={logoAlt} className="np-workshop-logo" />
+        <img src={logoSrc} alt={logoAlt} className={`np-workshop-logo${logoClass ? ` ${logoClass}` : ""}`} />
       </div>
       {joining.length > 0 ? (
         <div className="np-block">
@@ -290,7 +297,17 @@ function ManualOfficePaper({
           ))}
         </div>
       ) : null}
-      {news.trim() ? <p className="np-plain">{news.trim()}</p> : null}
+      {notes.length > 0 ? (
+        <div className="np-updates">
+          <span className="np-label">Berichten</span>
+          {notes.map((note) => (
+            <article key={note.id} className="np-update">
+              {note.title.trim() ? <h3 className="np-display np-update-title">{note.title.trim()}</h3> : null}
+              {note.text.trim() ? <p className="np-plain">{note.text.trim()}</p> : null}
+            </article>
+          ))}
+        </div>
+      ) : null}
     </PhotoAside>
   )
 }
@@ -370,8 +387,9 @@ export function NewsletterPaper({ month, events, content, crew, ships }: Props) 
   const workshopBirthdays = filledWorkshop(content.workshopBirthdays)
   const workshopJoining = filledWorkshop(content.workshopJoining)
   const workshopAnniversaries = filledWorkshop(content.workshopAnniversaries)
+  const workshopNotes = filledNotes(content.workshopNotes)
   const showWorkshop = Boolean(
-    workshopBirthdays.length || workshopJoining.length || workshopAnniversaries.length || (content.workshopNews || "").trim() || rubricPhoto("workshop"),
+    workshopBirthdays.length || workshopJoining.length || workshopAnniversaries.length || workshopNotes.length || rubricPhoto("workshop"),
   )
   const hiddenPeople = new Set(content.hiddenPeople || [])
   const joining = events.joining.filter((person) => !hiddenPeople.has(person.id))
@@ -406,6 +424,7 @@ export function NewsletterPaper({ month, events, content, crew, ships }: Props) 
     }
     .np-workshop-head { display: flex; align-items: center; justify-content: space-between; gap: 4mm; margin-bottom: 2.5mm; }
     .np-workshop-logo { height: 16mm; width: auto; max-width: 68mm; object-fit: contain; display: block; }
+    .np-workshop-logo.round { height: 24mm; width: 24mm; max-width: 24mm; }
     .np-brand-kicker {
       font-size: 11pt; letter-spacing: 0.32em; color: #9c7c45; font-weight: 700;
     }
@@ -516,6 +535,10 @@ export function NewsletterPaper({ month, events, content, crew, ships }: Props) 
     .np-ops-ship { font-size: 12pt; font-weight: 700; color: #10243f; text-transform: uppercase; letter-spacing: 0.04em; line-height: 1.25; }
     .np-ops-meta { font-size: 12pt; letter-spacing: 0.08em; text-transform: uppercase; color: #9c7c45; font-weight: 700; line-height: 1.25; }
     .np-ops p, .np-plain { margin: 0.8mm 0 0; }
+    .np-updates { margin-top: 1mm; }
+    .np-update { break-inside: avoid; page-break-inside: avoid; margin: 0 0 3.2mm; }
+    .np-update + .np-update { border-top: 1px solid #d9d1c3; padding-top: 2.4mm; }
+    .np-update-title { margin: 0; font-size: 14pt; line-height: 1.15; color: #10243f; font-weight: 700; }
     .np-chart { background: #f7f4ee; border-top: 2px solid #9c7c45; padding: 3mm 3mm 2mm; }
     .np-chart-note { margin: 1.5mm 1mm 0; color: #3d4a5c; font-size: 10.5pt; line-height: 1.45; white-space: pre-wrap; }
     .np-chart-svg { width: 100%; height: auto; display: block; }
@@ -817,10 +840,11 @@ export function NewsletterPaper({ month, events, content, crew, ships }: Props) 
             meta="AM Bruinsma BV"
             logoSrc="/am-bruinsma-logo.png.png"
             logoAlt="AM Bruinsma"
+            logoClass="round"
             joining={workshopJoining}
             birthdays={workshopBirthdays}
             anniversaries={workshopAnniversaries}
-            news={content.workshopNews || ""}
+            notes={workshopNotes}
             photo={rubricPhoto("workshop")}
           />
         ) : null}
@@ -828,7 +852,7 @@ export function NewsletterPaper({ month, events, content, crew, ships }: Props) 
         {(filledWorkshop(content.bftBirthdays).length ||
           filledWorkshop(content.bftJoining).length ||
           filledWorkshop(content.bftAnniversaries).length ||
-          (content.bftNews || "").trim() ||
+          filledNotes(content.bftNotes).length ||
           rubricPhoto("bft")) ? (
           <ManualOfficePaper
             rubric="Bevrachtingskantoor BFT"
@@ -838,7 +862,7 @@ export function NewsletterPaper({ month, events, content, crew, ships }: Props) 
             joining={filledWorkshop(content.bftJoining)}
             birthdays={filledWorkshop(content.bftBirthdays)}
             anniversaries={filledWorkshop(content.bftAnniversaries)}
-            news={content.bftNews || ""}
+            notes={filledNotes(content.bftNotes)}
             photo={rubricPhoto("bft")}
           />
         ) : null}
