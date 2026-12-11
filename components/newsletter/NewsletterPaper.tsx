@@ -3,6 +3,7 @@
 import { format } from "date-fns"
 import { nl } from "date-fns/locale"
 import { figuresMonthLabel, parseFlexibleDate, type NewsletterEvents } from "@/utils/newsletter-events"
+import { positionLabel } from "@/utils/position-label"
 import {
   emptyRubricPhotos,
   emptySpotlight,
@@ -38,8 +39,19 @@ function SpotlightStory({
 }) {
   const listedName = kind === "ship" ? shipNameOf(ships, item.shipId) : crewNameOf(crew, item.crewId)
   const name = (item.customName || "").trim() || listedName
+  const member = kind === "crew" ? (crew || []).find((person) => String(person.id) === item.crewId) : null
+  const role = kind === "crew"
+    ? positionLabel(
+        {
+          first_name: member?.first_name,
+          last_name: member?.last_name,
+          name,
+          position: item.functie || member?.position || "",
+        },
+      )
+    : ""
   const photos = (item.photos?.length ? item.photos : item.photoDataUrl ? [item.photoDataUrl] : []).filter(Boolean)
-  const visible = [item.intro, kind === "crew" ? item.functie : "", kind === "ship" ? item.special : "", item.fact, item.quote, name, ...photos]
+  const visible = [item.intro, role, kind === "ship" ? item.special : "", item.fact, item.quote, name, ...photos]
     .some((value) => String(value || "").trim())
   if (!visible) return null
 
@@ -48,7 +60,7 @@ function SpotlightStory({
       <div className="np-spot-copy">
         <div className="np-rubric">{kind === "ship" ? "Schip in de spotlight" : "Collega in de spotlight"}</div>
         <h2 className="np-display np-spot-name">{name || "In de spotlight"}</h2>
-        {kind === "crew" && item.functie.trim() ? <div className="np-spot-role">{item.functie.trim()}</div> : null}
+        {role ? <div className="np-spot-role">{role}</div> : null}
         {item.intro.trim() ? <p>{item.intro.trim()}</p> : null}
         {kind === "ship" && item.special.trim() ? (
           <p>

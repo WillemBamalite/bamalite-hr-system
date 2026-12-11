@@ -386,7 +386,14 @@ function SpotlightEditor({
         </Field>
         {mode === "crew" ? (
           <Field label="Functie">
-            <input value={value.functie} onChange={(event) => onChange({ functie: event.target.value })} className={inputClass} />
+            <input
+              value={positionLabel({
+                name: (value.customName || "").trim() || crewOptions.find((item) => item.id === value.crewId)?.name || "",
+                position: value.functie,
+              })}
+              onChange={(event) => onChange({ functie: event.target.value })}
+              className={inputClass}
+            />
           </Field>
         ) : (
           <Field label="Wat maakt dit schip bijzonder?">
