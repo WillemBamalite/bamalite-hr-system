@@ -66,6 +66,9 @@ export async function POST(request: NextRequest) {
       "",
       ...rows.map(([label, value]) => `${label}: ${value}`),
       "",
+      "Mit freundlichen Grüßen,",
+      "Willem van der Bent",
+      "",
       "Diese Nachricht wurde automatisch von Bamalite HR gesendet.",
     ].join("\n")
 
@@ -85,6 +88,7 @@ export async function POST(request: NextRequest) {
         <p style="margin:0 0 12px 0;">Guten Tag,</p>
         <p style="margin:0 0 16px 0;">${escapeHtml(intro)}</p>
         <table style="border-collapse:collapse;">${htmlRows}</table>
+        <p style="margin:20px 0 0 0;">Mit freundlichen Grüßen,<br>Willem van der Bent</p>
         <p style="margin-top:20px; color:#6b7280; font-size:12px;">
           Diese Nachricht wurde automatisch von Bamalite HR gesendet.
         </p>

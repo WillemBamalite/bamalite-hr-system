@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
       ...rows.map(([label, value]) => `${label}: ${value}`),
       ...(attestLine ? ["", attestLine] : []),
       "",
-      "Groet,",
+      "Mit freundlichen Grüßen,",
       "Willem van der Bent",
     ].join("\n")
 
@@ -93,7 +93,7 @@ export async function POST(request: NextRequest) {
         <p style="margin:0 0 16px 0;">${escapeHtml(intro)}</p>
         <table style="border-collapse:collapse;">${htmlRows}</table>
         ${attestLine ? `<p style="margin:16px 0 0 0;">${escapeHtml(attestLine)}</p>` : ""}
-        <p style="margin:20px 0 0 0;">Groet,<br>Willem van der Bent</p>
+        <p style="margin:20px 0 0 0;">Mit freundlichen Grüßen,<br>Willem van der Bent</p>
       </div>
     `
 
