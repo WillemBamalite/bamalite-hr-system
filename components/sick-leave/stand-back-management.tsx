@@ -1574,7 +1574,7 @@ export function StandBackManagement() {
             <DialogTitle>Mail over mindagen</DialogTitle>
           </DialogHeader>
           <p className="text-sm text-gray-600">
-            Vink aan wie de mail krijgt. Ziek en afwezig staan uit. Uit dienst krijgt geen mail. Nautic ontvangt een kopie, Tanja niet.
+            Vink aan wie de mail krijgt. Ziek en afwezig staan uit. Uit dienst krijgt geen mail. Een kopie gaat naar willem@bamalite.com.
           </p>
           {mindagenMailPeople.length === 0 ? (
             <p className="text-sm text-gray-500">Niemand heeft nog mindagen openstaan.</p>

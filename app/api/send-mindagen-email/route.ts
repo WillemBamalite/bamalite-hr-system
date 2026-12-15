@@ -7,7 +7,6 @@ import { computeMemberStandBackTotals } from "@/utils/stand-back-balance"
 
 export const runtime = "nodejs"
 
-const NAUTIC_EMAIL = "nautic@bamalite.com"
 const WILLEM_EMAIL = "willem@bamalite.com"
 
 function escapeHtml(value: string) {
@@ -151,7 +150,7 @@ export async function POST(request: NextRequest) {
       const dutch = isDutchOrBelgian(member.nationality)
       const letter = buildLetter(String(member.first_name || ""), days, dutch)
       const to = testMode ? TEST_USER : email
-      const cc = !testMode && email.toLowerCase() !== NAUTIC_EMAIL ? NAUTIC_EMAIL : undefined
+      const cc = !testMode && email.toLowerCase() !== WILLEM_EMAIL ? WILLEM_EMAIL : undefined
 
       await transporter.sendMail({
         from: `"Willem van der Bent" <${gmailUser}>`,
@@ -165,7 +164,7 @@ export async function POST(request: NextRequest) {
       sent.push(name)
     }
 
-    return NextResponse.json({ success: true, sent, skipped, copyTo: testMode ? null : NAUTIC_EMAIL })
+    return NextResponse.json({ success: true, sent, skipped, copyTo: testMode ? null : WILLEM_EMAIL })
   } catch (error) {
     console.error("send-mindagen-email:", error)
     return NextResponse.json(
