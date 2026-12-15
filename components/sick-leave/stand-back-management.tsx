@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
@@ -22,11 +23,13 @@ import {
   FileText,
   Download,
   UserX,
-  Trash2
+  Trash2,
+  Mail
 } from "lucide-react"
 import { PDFDocument, StandardFonts } from "pdf-lib"
 import { useSupabaseData } from "@/hooks/use-supabase-data"
 import { supabase } from "@/lib/supabase"
+import { authenticatedFetch } from "@/lib/authenticated-fetch"
 import {
   computeMemberStandBackTotals,
   consolidateIngehaaldHistoryForDisplay,
@@ -47,6 +50,16 @@ import {
 } from "@/utils/stand-back-balance"
 import { adjustSalaryMindagenDeduction, adjustSalaryOvertimeDays } from "@/utils/overwerk-settlement"
 import { calculateMindagenDeductionAmount, calculateOverwerkAmount, getOverwerkDayRateEur } from "@/utils/overwerk-pay-rates"
+
+function isOutOfServiceStatus(status: unknown) {
+  const value = String(status || "").trim().toLowerCase()
+  return value === "uit-dienst" || value === "uit dienst"
+}
+
+function groupIsOutOfService(group: any) {
+  if (isOutOfServiceStatus(group?.crewMember?.status)) return true
+  return (group?.records || []).some((record: any) => String(record?.description || "").includes("[UIT DIENST"))
+}
 
 function reconcileRecordFieldsFromHistory(record: any) {
   if (isTegoedStandBackRecord(record)) {
@@ -88,6 +101,9 @@ export function StandBackManagement() {
   const [deductDaysInput, setDeductDaysInput] = useState("")
   const [deductSaving, setDeductSaving] = useState(false)
   const [deductBaseSalary, setDeductBaseSalary] = useState(0)
+  const [mindagenMailOpen, setMindagenMailOpen] = useState(false)
+  const [mindagenSelected, setMindagenSelected] = useState<string[]>([])
+  const [mindagenSending, setMindagenSending] = useState(false)
   
   // New record form state
   const [newRecord, setNewRecord] = useState({
@@ -332,6 +348,8 @@ export function StandBackManagement() {
           position: crewMember.position,
           nationality: crewMember.nationality,
           phone: crewMember.phone,
+          email: crewMember.email || "",
+          status: crewMember.status || "",
           shipId: crewMember.ship_id,
         } : null,
         ship: ship ? {
@@ -430,6 +448,8 @@ export function StandBackManagement() {
           position: crewMember.position,
           nationality: crewMember.nationality,
           phone: crewMember.phone,
+          email: crewMember.email || "",
+          status: crewMember.status || "",
           shipId: crewMember.ship_id,
         } : null,
         ship: ship ? {
@@ -1347,6 +1367,66 @@ export function StandBackManagement() {
     })
   }
 
+  const mindagenMailPeople = openStandBackRecords
+    .filter((group: any) => (group.netSaldo ?? 0) < 0)
+    .map((group: any) => {
+      const status = String(group.crewMember?.status || "").toLowerCase()
+      const outOfService = groupIsOutOfService(group)
+      const email = String(group.crewMember?.email || "").trim()
+      return {
+        id: String(group.crewMemberId),
+        name: `${group.crewMember?.firstName || ""} ${group.crewMember?.lastName || ""}`.trim(),
+        days: Math.abs(Number(group.netSaldo) || 0),
+        email,
+        outOfService,
+        sick: status === "ziek",
+        absent: status === "afwezig",
+        selectable: !outOfService && Boolean(email),
+      }
+    })
+    .sort((a, b) => b.days - a.days || a.name.localeCompare(b.name, "nl"))
+
+  const openMindagenMail = () => {
+    setMindagenSelected(
+      mindagenMailPeople.filter((person) => person.selectable && !person.sick && !person.absent).map((person) => person.id)
+    )
+    setMindagenMailOpen(true)
+  }
+
+  const sendMindagenMail = async () => {
+    const crewIds = mindagenMailPeople
+      .filter((person) => person.selectable && mindagenSelected.includes(person.id))
+      .map((person) => person.id)
+    if (crewIds.length === 0) {
+      alert("Vink minstens één persoon aan.")
+      return
+    }
+    setMindagenSending(true)
+    try {
+      const response = await authenticatedFetch("/api/send-mindagen-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ crewIds }),
+      })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok || !result?.success) {
+        throw new Error(result?.error || "E-mail versturen mislukt")
+      }
+      const sent = Array.isArray(result.sent) ? result.sent : []
+      const skipped = Array.isArray(result.skipped) ? result.skipped : []
+      const skippedText = skipped.length
+        ? `\n\nNiet verstuurd:\n${skipped.map((item: { name: string; reason: string }) => `${item.name}: ${item.reason}`).join("\n")}`
+        : ""
+      const copyText = result.copyTo ? ` ${result.copyTo} ontvangt een kopie.` : ""
+      alert(`Mail verstuurd naar ${sent.length} ${sent.length === 1 ? "persoon" : "personen"}.${copyText}${skippedText}`)
+      setMindagenMailOpen(false)
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "E-mail versturen mislukt")
+    } finally {
+      setMindagenSending(false)
+    }
+  }
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -1366,6 +1446,10 @@ export function StandBackManagement() {
               </div>
             </div>
             <div className="flex items-center space-x-2">
+              <Button type="button" variant="outline" onClick={openMindagenMail}>
+                <Mail className="w-4 h-4 mr-2" />
+                Mail over mindagen
+              </Button>
               <Dialog open={isNewRecordOpen} onOpenChange={setIsNewRecordOpen}>
                 <DialogTrigger asChild>
                   <Button>
@@ -1484,6 +1568,65 @@ export function StandBackManagement() {
         </CardHeader>
       </Card>
 
+      <Dialog open={mindagenMailOpen} onOpenChange={setMindagenMailOpen}>
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Mail over mindagen</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-gray-600">
+            Vink aan wie de mail krijgt. Ziek en afwezig staan uit. Uit dienst krijgt geen mail. Nautic ontvangt een kopie, Tanja niet.
+          </p>
+          {mindagenMailPeople.length === 0 ? (
+            <p className="text-sm text-gray-500">Niemand heeft nog mindagen openstaan.</p>
+          ) : (
+            <div className="max-h-[65vh] space-y-2 overflow-y-auto pr-1">
+              {mindagenMailPeople.map((person) => {
+                const note = person.outOfService
+                  ? "Uit dienst"
+                  : !person.email
+                    ? "Geen e-mailadres"
+                    : person.sick
+                      ? "Ziek"
+                      : person.absent
+                        ? "Afwezig"
+                        : ""
+                return (
+                  <div
+                    key={person.id}
+                    className={`flex items-center gap-3 rounded-md border px-3 py-2 ${person.selectable ? "" : "opacity-60"}`}
+                  >
+                    <Checkbox
+                      checked={person.selectable && mindagenSelected.includes(person.id)}
+                      disabled={!person.selectable}
+                      onCheckedChange={(checked) => {
+                        setMindagenSelected((current) =>
+                          checked
+                            ? [...new Set([...current, person.id])]
+                            : current.filter((id) => id !== person.id)
+                        )
+                      }}
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-medium text-gray-900">{person.name}</span>
+                      {note ? <span className="block text-xs text-red-700">{note}</span> : null}
+                    </span>
+                    <span className="shrink-0 text-sm font-semibold text-orange-800">{person.days} dagen</span>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setMindagenMailOpen(false)}>
+              Annuleren
+            </Button>
+            <Button type="button" onClick={() => void sendMindagenMail()} disabled={mindagenSending || mindagenMailPeople.every((person) => !person.selectable)}>
+              {mindagenSending ? "Bezig..." : "Versturen"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {/* Main Content with Tabs */}
       <Tabs defaultValue="openstaand" className="space-y-4">
         <TabsList>
@@ -1502,7 +1645,9 @@ export function StandBackManagement() {
                 {openStandBackRecords.map((group: any) => (
                   <div
                     key={group.crewMemberId}
-                    className="bg-white border-2 border-gray-300 rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow"
+                    className={`bg-white border-2 rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow ${
+                      groupIsOutOfService(group) ? "border-red-400 bg-red-50" : "border-gray-300"
+                    }`}
                   >
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center space-x-4">
@@ -1522,6 +1667,9 @@ export function StandBackManagement() {
                             <Badge variant="outline" className="text-xs">
                               {group.crewMember?.nationality || 'NL'}
                             </Badge>
+                            {groupIsOutOfService(group) ? (
+                              <Badge className="bg-red-600 text-white hover:bg-red-600">Uit dienst</Badge>
+                            ) : null}
                           </div>
 
                           <div className="flex items-center space-x-4 text-sm text-gray-600">
@@ -2091,9 +2239,11 @@ export function StandBackManagement() {
                             <Badge className={`text-xs ${getReasonColor(record.reason)}`}>
                               {record.reason}
                             </Badge>
-                            <Badge className={`text-xs ${getArchiveStatusColor(record.description?.includes('[UIT DIENST') ? 'gearchiveerd-uitdienst' : 'voltooid')}`}>
-                              {record.description?.includes('[UIT DIENST') ? 'Uit Dienst' : 'Voltooid'}
-                            </Badge>
+                            {isOutOfServiceStatus(record.crewMember?.status) || String(record.description || "").includes("[UIT DIENST") ? (
+                              <Badge className="bg-red-600 text-white hover:bg-red-600">Uit dienst</Badge>
+                            ) : (
+                              <Badge className={`text-xs ${getArchiveStatusColor("voltooid")}`}>Voltooid</Badge>
+                            )}
                           </div>
 
                           <div className="flex items-center space-x-4 text-sm text-gray-600">
