@@ -32,15 +32,19 @@ function buildLetter(firstName: string, days: number, dutch: boolean) {
   const name = firstName.trim() || (dutch ? "collega" : "Kollege")
   const count = String(days)
   if (dutch) {
-    const word = days === 1 ? "mindag" : "mindagen"
+    const open = days === 1 ? "1 mindag" : `${count} mindagen`
     const text = [
       `Beste ${name},`,
       "",
-      `Uit onze administratie blijkt dat je nog ${count} ${word} open hebt staan.`,
+      `Volgens onze administratie heb je momenteel nog ${open} openstaan.`,
       "",
-      "Die dagen moeten worden ingehaald, of je kunt ervoor kiezen om ze in te houden van je salaris. Het moet wel opgelost worden.",
+      "We willen dat de openstaande mindagen binnen 6 maanden zijn ingehaald, of dat er binnen deze termijn een concrete planning is gemaakt voor wanneer deze dagen worden ingehaald.",
       "",
-      "Heb je vragen over de registratie, neem dan contact met ons op. Dan leggen we uit waar de mindagen vandaan komen.",
+      "Het is ook mogelijk om de mindagen met je salaris te laten verrekenen. Dit kan uiteraard ook in meerdere termijnen, in overleg met ons.",
+      "",
+      "Laat ons weten in welke periodes je extra kunt werken om je mindagen in te halen, of dat je liever kiest voor verrekening met je salaris.",
+      "",
+      "Heb je vragen over je openstaande mindagen, neem dan gerust contact met ons op.",
       "",
       "Met vriendelijke groet,",
       "",
@@ -49,17 +53,21 @@ function buildLetter(firstName: string, days: number, dutch: boolean) {
     return { subject: "Mindagen", text }
   }
 
-  const word = days === 1 ? "Minustag" : "Minustage"
+  const open = days === 1 ? "1 offenen Minustag" : `${count} offene Minustage`
   const text = [
     `Guten Tag ${name},`,
     "",
-    `Aus unserer Verwaltung geht hervor, dass Sie noch ${count} ${word} offen haben.`,
+    `laut unserer Verwaltung haben Sie aktuell noch ${open}.`,
     "",
-    "Diese Tage müssen nachgeholt werden, oder Sie können sich dafür entscheiden, sie vom Gehalt einbehalten zu lassen. Es muss aber geklärt werden.",
+    "Wir möchten, dass die offenen Minustage innerhalb von 6 Monaten nachgeholt werden oder dass innerhalb dieser Frist ein konkreter Plan besteht, wann diese Tage nachgeholt werden.",
     "",
-    "Wenn Sie Fragen zur Erfassung haben, nehmen Sie bitte Kontakt mit uns auf. Dann erklären wir, woher die Minustage kommen.",
+    "Sie können die Minustage auch mit Ihrem Gehalt verrechnen lassen. Das ist natürlich auch in mehreren Raten und in Absprache mit uns möglich.",
     "",
-    "Mit freundlichen Grüßen,",
+    "Bitte teilen Sie uns mit, in welchen Zeiträumen Sie zusätzlich arbeiten können, um Ihre Minustage nachzuholen, oder ob Sie lieber eine Verrechnung mit Ihrem Gehalt möchten.",
+    "",
+    "Wenn Sie Fragen zu Ihren offenen Minustagen haben, können Sie sich gerne bei uns melden.",
+    "",
+    "Mit freundlichen Grüßen",
     "",
     "Willem van der Bent",
   ].join("\n")
