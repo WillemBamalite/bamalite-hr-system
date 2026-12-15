@@ -948,7 +948,18 @@ export function StandBackManagement() {
   }
 
   const handleDeleteRecord = async (record: any) => {
-    const confirmMessage = `Weet je zeker dat je deze registratie DEFINITIEF wilt verwijderen?\n\nMedewerker: ${record.crewMember?.firstName} ${record.crewMember?.lastName}\nReden: ${record.reason}\nPeriode: ${new Date(record.startDate).toLocaleDateString("nl-NL")} - ${new Date(record.endDate).toLocaleDateString("nl-NL")}\n\nDeze actie kan NIET ongedaan worden gemaakt!`
+    const linkedDays = (Array.isArray(record.standBackHistory) ? record.standBackHistory : []).reduce(
+      (sum: number, entry: any) => {
+        const days = Number(entry?.daysCompleted || 0)
+        return sum + (Number.isFinite(days) ? days : 0)
+      },
+      0
+    )
+    const linkedLine =
+      linkedDays > 0
+        ? `\n\nAan deze regel hangen ook ${linkedDays} dag(en) overwerk of teruggestaan. Die verdwijnen mee en het saldo wordt opnieuw berekend.`
+        : "\n\nHet totaal terug te staan en het saldo gaan met deze dagen omlaag."
+    const confirmMessage = `Weet je zeker dat je deze registratie DEFINITIEF wilt verwijderen?\n\nMedewerker: ${record.crewMember?.firstName} ${record.crewMember?.lastName}\nReden: ${record.reason}\nPeriode: ${new Date(record.startDate).toLocaleDateString("nl-NL")} - ${new Date(record.endDate).toLocaleDateString("nl-NL")}\nDagen: ${record.standBackDaysRequired}${linkedLine}\n\nDeze actie kan NIET ongedaan worden gemaakt!`
     
     if (confirm(confirmMessage)) {
       try {
@@ -1824,6 +1835,9 @@ export function StandBackManagement() {
                                 <th className="border px-2 py-2 text-left">Reden</th>
                                 <th className="border px-2 py-2 text-left">Omschrijving</th>
                                 <th className="border px-2 py-2 text-left">Notitie</th>
+                                <th className="border px-2 py-2 text-center w-12">
+                                  <span className="sr-only">Actie</span>
+                                </th>
                               </tr>
                             </thead>
                             <tbody>
@@ -1849,6 +1863,19 @@ export function StandBackManagement() {
                                     <td className="border px-2 py-1">{rec.reason}</td>
                                     <td className="border px-2 py-1">{rec.description || "-"}</td>
                                     <td className="border px-2 py-1">{rec.notes || "-"}</td>
+                                    <td className="border px-2 py-1 text-center">
+                                      <Button
+                                        type="button"
+                                        size="icon"
+                                        variant="ghost"
+                                        className="h-7 w-7 text-red-600 hover:text-red-700 hover:bg-red-50"
+                                        title="Registratie verwijderen"
+                                        aria-label="Registratie verwijderen"
+                                        onClick={() => handleDeleteRecord(rec)}
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                      </Button>
+                                    </td>
                                   </tr>
                                 ))}
                               <tr className="bg-orange-50 font-semibold">
@@ -1856,7 +1883,7 @@ export function StandBackManagement() {
                                 <td className="border px-2 py-1 text-right text-orange-800">
                                   {group.totalRequired ?? 0}
                                 </td>
-                                <td className="border px-2 py-1" colSpan={3} />
+                                <td className="border px-2 py-1" colSpan={4} />
                               </tr>
                             </tbody>
                           </table>
