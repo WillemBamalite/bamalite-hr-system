@@ -364,7 +364,7 @@ export function StandBackManagement() {
   }, {})
 
   // Convert grouped object to array and sort by total remaining days
-  const openStandBackRecords = Object.values(groupedByMember)
+  const memberStandBackGroups = Object.values(groupedByMember)
     .map((group: any) => {
       const reconciledRecords = group.records.map(reconcileRecordFieldsFromHistory)
       const totals = computeMemberStandBackTotals(reconciledRecords)
@@ -383,14 +383,16 @@ export function StandBackManagement() {
       standBackCredit: totals.totalCredit || 0,
     }
     })
-    .filter(
-      (g: any) =>
-        (g.totalRequired ?? 0) > 0 ||
-        (g.totalIngehaald ?? 0) > 0 ||
-        (g.payoutDays ?? 0) > 0 ||
-        (g.salaryDeductionDays ?? 0) > 0 ||
-        (g.netSaldo ?? 0) !== 0
-    )
+
+  const isSettledGroup = (group: any) =>
+    (group.netSaldo ?? 0) === 0 &&
+    ((group.totalRequired ?? 0) > 0 ||
+      (group.totalIngehaald ?? 0) > 0 ||
+      (group.payoutDays ?? 0) > 0 ||
+      (group.salaryDeductionDays ?? 0) > 0)
+
+  const openStandBackRecords = memberStandBackGroups
+    .filter((group: any) => (group.netSaldo ?? 0) !== 0)
     .sort(
       (a: any, b: any) =>
         Math.abs(b.netSaldo ?? 0) - Math.abs(a.netSaldo ?? 0)
@@ -437,7 +439,25 @@ export function StandBackManagement() {
       }
     })
     .filter((record) => record.crewMember)
-    .sort((a, b) => new Date(b.archivedAt || b.updatedAt).getTime() - new Date(a.archivedAt || a.updatedAt).getTime())
+
+  const archivedIds = new Set(archiveRecords.map((record) => record.id))
+  for (const group of memberStandBackGroups.filter(isSettledGroup)) {
+    for (const record of group.records) {
+      if (isTegoedStandBackRecord(record)) continue
+      if (archivedIds.has(record.id)) continue
+      archivedIds.add(record.id)
+      archiveRecords.push({
+        ...record,
+        archiveStatus: "voltooid",
+        archivedAt: record.updatedAt,
+        archivedBy: "Systeem",
+      })
+    }
+  }
+
+  archiveRecords.sort(
+    (a, b) => new Date(b.archivedAt || b.updatedAt).getTime() - new Date(a.archivedAt || a.updatedAt).getTime()
+  )
 
   const totalOpenDays = openStandBackRecords.reduce(
     (sum, record) => sum + Math.max(0, -(record.netSaldo ?? 0)),
