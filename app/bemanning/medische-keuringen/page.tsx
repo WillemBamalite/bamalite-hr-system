@@ -21,6 +21,7 @@ import { format, addYears, addMonths, addDays, isAfter, isBefore, differenceInDa
 import { nl } from "date-fns/locale"
 import Link from "next/link"
 import { countsAsTotalCrewMember } from "@/utils/crew-filters"
+import { VarendeOpgavePanel } from "@/components/medical/varende-opgave-panel"
 
 export default function MedischeKeuringenPage() {
   const { crew, ships, loading, error, updateCrew } = useSupabaseData()
@@ -385,6 +386,7 @@ export default function MedischeKeuringenPage() {
                 </div>
               </div>
             </div>
+            <VarendeOpgavePanel crew={crew} />
           </div>
         </CardContent>
       </Card>

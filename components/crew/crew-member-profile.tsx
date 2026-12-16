@@ -332,6 +332,8 @@ export function CrewMemberProfile({ crewMemberId, onProfileUpdate, autoEdit = fa
         phone: crewMember.phone || "",
         email: crewMember.email || "",
         birth_date: crewMember.birth_date || "",
+        geslacht: (crewMember as any).geslacht || "",
+        is_kantoor: (crewMember as any).is_kantoor === true,
         birth_place: (crewMember as any).birth_place || "",
         matricule: (crewMember as any).matricule ?? "",
         expected_start_date: (crewMember as any).expected_start_date || "",
@@ -494,6 +496,8 @@ export function CrewMemberProfile({ crewMemberId, onProfileUpdate, autoEdit = fa
         arbeidsovereenkomst: editData.arbeidsovereenkomst,
         ingeschreven_luxembourg: editData.ingeschreven_luxembourg,
         verzekerd: editData.verzekerd,
+        geslacht: editData.geslacht === "man" || editData.geslacht === "vrouw" ? editData.geslacht : null,
+        is_kantoor: editData.is_kantoor === true,
         recruitment_status: editData.recruitment_status || null,
         sub_status: editData.sub_status || null,
         vaste_dienst: editData.vaste_dienst === true,
@@ -576,8 +580,27 @@ export function CrewMemberProfile({ crewMemberId, onProfileUpdate, autoEdit = fa
       }
       
       console.log('Sending to Supabase:', supabaseData)
-      
-      const result = await updateCrew(crewMemberId, supabaseData)
+
+      const optionalColumns = new Set(["geslacht", "is_kantoor"])
+      let payload: Record<string, any> = { ...supabaseData }
+      let droppedNewColumns = false
+      let result: any = null
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          result = await updateCrew(crewMemberId, payload)
+          break
+        } catch (err: any) {
+          const msg = String(err?.message || err || "")
+          const missing = msg.match(/Could not find the '([^']+)' column/i)?.[1]
+          if (!missing || !optionalColumns.has(missing) || !(missing in payload)) throw err
+          droppedNewColumns = true
+          const { [missing]: _drop, ...rest } = payload
+          payload = rest
+        }
+      }
+      if (droppedNewColumns) {
+        alert("Profiel is opgeslagen, maar geslacht of kantoor nog niet. Voer eenmalig scripts/add-geslacht-en-kantoor.sql uit in de Supabase SQL-editor.")
+      }
       console.log('Update result:', result)
       
       // Update localStorage
@@ -641,6 +664,8 @@ export function CrewMemberProfile({ crewMemberId, onProfileUpdate, autoEdit = fa
         phone: crewMember.phone || "",
         email: crewMember.email || "",
         birth_date: crewMember.birth_date || "",
+        geslacht: (crewMember as any).geslacht || "",
+        is_kantoor: (crewMember as any).is_kantoor === true,
         birth_place: (crewMember as any).birth_place || "",
         matricule: (crewMember as any).matricule ?? "",
         expected_start_date: (crewMember as any).expected_start_date || "",
@@ -1034,6 +1059,57 @@ export function CrewMemberProfile({ crewMemberId, onProfileUpdate, autoEdit = fa
                 <label className="text-sm font-medium text-gray-700">{t('nationality')} *</label>
                 {renderField(t('nationality'), crewMember.nationality, "nationality", "select")}
             </div>
+
+            <div>
+              <label className="text-sm font-medium text-gray-700">Geslacht</label>
+              {isEditing ? (
+                <Select
+                  value={editData.geslacht || "onbekend"}
+                  onValueChange={(value) => setEditData((prev: Record<string, any>) => ({
+                    ...prev,
+                    geslacht: value === "onbekend" ? "" : value,
+                  }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Geslacht" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="onbekend">Nog niet ingevuld</SelectItem>
+                    <SelectItem value="man">Man</SelectItem>
+                    <SelectItem value="vrouw">Vrouw</SelectItem>
+                  </SelectContent>
+                </Select>
+              ) : (
+                <p className="mt-1">
+                  {(crewMember as any).geslacht === "man"
+                    ? "Man"
+                    : (crewMember as any).geslacht === "vrouw"
+                      ? "Vrouw"
+                      : "Niet ingevuld"}
+                </p>
+              )}
+            </div>
+
+            {(isEditing || (crewMember as any).is_kantoor) && (
+              <div className="flex items-start gap-3">
+                {isEditing ? (
+                  <>
+                    <input
+                      type="checkbox"
+                      id="is_kantoor"
+                      checked={editData.is_kantoor === true}
+                      onChange={(e) => setEditData((prev: Record<string, any>) => ({ ...prev, is_kantoor: e.target.checked }))}
+                      className="mt-1 rounded border-gray-300"
+                    />
+                    <label htmlFor="is_kantoor" className="text-sm text-gray-700">
+                      Kantoorpersoneel. Telt niet mee als varende werknemer in de opgave aan Travel Clinic.
+                    </label>
+                  </>
+                ) : (
+                  <p className="text-sm text-gray-600">Kantoorpersoneel, telt niet mee als varende werknemer.</p>
+                )}
+              </div>
+            )}
 
             <div>
                 <label className="text-sm font-medium text-gray-700">{t('position')} *</label>
